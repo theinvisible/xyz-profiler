@@ -124,7 +124,10 @@ jobs:
                          'sqldrivers') {
             if (Test-Path "$bld/$d") { Copy-Item "$bld/$d" $stage -Recurse -Force }
           }
-          $zip = "xyz-profiler-${env:VERSION}-windows-x64.zip"
+          # ZIP and setup EXE both go to dist/: upload-artifact keeps paths relative to the files' common
+          # ancestor, so from two different folders the EXE arrived in a subfolder and publish missed it (v0.4.0).
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $zip = "dist/xyz-profiler-${env:VERSION}-windows-x64.zip"
           Compress-Archive -Path $stage -DestinationPath $zip -Force
           "zip=$zip" | Out-File -Append $env:GITHUB_OUTPUT
 
@@ -144,10 +147,10 @@ jobs:
             "/DAppVersion=${env:VERSION}" `
             "/DStagedRoot=$pwd\stage\xyz-profiler" `
             "/DAppIconFile=$pwd\resources\app.ico" `
-            "/Opackaging\windows" `
+            "/O$pwd\dist" `
             "packaging\windows\installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
-          $exe = "packaging/windows/xyz-profiler-${env:VERSION}-windows-x64-setup.exe"
+          $exe = "dist/xyz-profiler-${env:VERSION}-windows-x64-setup.exe"
           if (-not (Test-Path $exe)) { throw "Setup EXE missing: $exe" }
           Get-Item $exe | Format-List Name, Length
           "exe=$exe" | Out-File -Append $env:GITHUB_OUTPUT
@@ -155,9 +158,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: xyz-profiler-windows
-          path: |
-            ${{ steps.zip.outputs.zip }}
-            ${{ steps.setup.outputs.exe }}
+          path: dist/*
           if-no-files-found: error
           retention-days: 30
 
@@ -273,8 +274,22 @@ jobs:
           merge-multiple: true
           path: packages
 
-      - name: List what will be published
-        run: ls -lh packages/
+      # Every expected file, flat in packages/: files: packages/* does not descend into subfolders, and a missing
+      # file would otherwise only show up as a release with fewer assets.
+      - name: Check what will be published
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          ls -lR packages/
+          for f in "xyz-profiler-${VERSION}-windows-x64-setup.exe" \
+                   "xyz-profiler-${VERSION}-windows-x64.zip" \
+                   "XYZ-Profiler-${VERSION}-x86_64.flatpak"; do
+            [ -f "packages/$f" ] || { echo "missing: packages/$f" >&2; exit 1; }
+          done
+          ls packages/xyz-profiler_${VERSION}.*_amd64.deb >/dev/null \
+            || { echo "missing: packages/xyz-profiler_${VERSION}.*_amd64.deb" >&2; exit 1; }
+          [ -z "$(find packages -mindepth 2 -type f)" ] \
+            || { echo "files in subfolders would not be published:" >&2; find packages -mindepth 2 -type f >&2; exit 1; }
 
       - name: Release text
         env:
