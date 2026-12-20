@@ -1,0 +1,48 @@
+# Flatpak of XYZ-Profiler. Built by .github/workflows/release.yml; locally:
+#   flatpak-builder --user --install-deps-from=flathub --force-clean --install \
+#       build/flatpak packaging/flatpak/io.github.theinvisible.XyzProfiler.yml
+#
+# The source is the checked-out tree (type: dir), so a dry run on a branch builds exactly that branch. Qt 6 comes from
+# the KDE runtime (Core/Gui/Widgets/Network/Sql+SQLite/Svg, and LinguistTools in the SDK), so the build needs no
+# network access. The running app does: TMDb lookups and poster downloads.
+app-id: io.github.theinvisible.XyzProfiler
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: xyz-profiler
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # TMDb search, metadata and poster downloads.
+  - --share=network
+  # Read-only home: DVD Profiler's Images folder and Collection.xml usually live there, and imported covers stay
+  # referenced by their path in that folder, so a one-off portal grant would not survive a restart. The library
+  # itself (library.db, covers/) is in ~/.var/app/io.github.theinvisible.XyzProfiler/data/xyz-profiler/.
+  - --filesystem=home:ro
+
+modules:
+  - name: xyz-profiler
+    # buildsystem simple instead of cmake-ninja: runs the unit tests between build and install. They cover the
+    # SQLite driver and FTS5 of exactly this runtime (test_movie_repository).
+    buildsystem: simple
+    build-commands:
+      - cmake -S . -B _build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${FLATPAK_DEST}
+      - cmake --build _build
+      - QT_QPA_PLATFORM=offscreen ctest --test-dir _build --output-on-failure
+      - cmake --install _build --strip
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .idea
+          - .junie
+          - .claude
+          - .flatpak-builder
+          - build
+          - build-flatpak
+          - cmake-build-debug
+          - cmake-build-release

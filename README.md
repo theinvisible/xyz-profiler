@@ -76,6 +76,23 @@ The importer opens the file in **binary mode** so `QXmlStreamReader`
 honours the `<?xml encoding="windows-1252"?>` declaration — opening with
 `QIODevice::Text` translation corrupts non-ASCII bytes.
 
+## Installation
+
+Download the packages from the
+[latest release](https://github.com/theinvisible/xyz-profiler/releases/latest):
+
+| System | File | Install |
+|---|---|---|
+| Windows 10/11, x64 | `xyz-profiler-X.Y.Z-windows-x64-setup.exe` | run it (or unpack the portable `…-windows-x64.zip`) |
+| Ubuntu 26.04 and newer | `xyz-profiler_X.Y.Z.resolute_amd64.deb` | `sudo apt install ./xyz-profiler_X.Y.Z.resolute_amd64.deb` |
+| Any other Linux | `XYZ-Profiler-X.Y.Z-x86_64.flatpak` | `flatpak install --user ./XYZ-Profiler-X.Y.Z-x86_64.flatpak` |
+
+The Flatpak (app id `io.github.theinvisible.XyzProfiler`) pulls the KDE
+runtime from Flathub on install. It may read, but not write, your home
+folder, so a DP4 `Collection.xml` and its `Images` folder there are
+reachable; its library lives under
+`~/.var/app/io.github.theinvisible.XyzProfiler/`.
+
 ## Requirements
 
 ### Runtime
@@ -191,23 +208,30 @@ survive restarts; downloaded full-size posters are saved into the library's
 
 ## Packaging
 
-A signed-free, single-EXE installer is produced by the Inno Setup script
-in `packaging/windows/installer.iss`. Locally:
+Releases are built and published by `.github/workflows/release.yml` when a
+`vX.Y.Z` tag is pushed: the Windows setup EXE + portable ZIP (Inno Setup,
+`packaging/windows/installer.iss`), a `.deb` for Ubuntu 26.04
+(`packaging/build-deb.sh`, built in an `ubuntu:26.04` container) and a
+Flatpak bundle (`packaging/flatpak/`, KDE runtime). The release text is the
+version's section of `CHANGELOG.md`. The full process, a dry run and the
+local build commands are in [`RELEASE.md`](RELEASE.md).
+
+CI without publishing: `build-windows.yml` (MSVC, every push) and `ci.yml`
+(Linux, in `ubuntu:26.04`).
+
+On Linux, `cmake --install` puts the binary, the desktop file, the AppStream
+metainfo and the icon under the install prefix (`packaging/linux/`).
+
+The Windows installer can also be built locally:
 
 ```powershell
 $staged = "$pwd\build\stage\xyz-profiler"
 ISCC.exe `
-  "/DAppVersion=0.3.0" `
+  "/DAppVersion=0.4.0" `
   "/DStagedRoot=$staged" `
   "/DAppIconFile=$pwd\resources\app.ico" `
   packaging\windows\installer.iss
 ```
-
-The GitHub Actions workflow (`.github/workflows/build-windows.yml`) does
-this end-to-end on every push: configures with Qt 6.10, builds with
-Ninja + MSVC, runs `ctest`, stages with `windeployqt`, and produces both
-a portable ZIP and an Inno Setup installer. Tagged `v*.*.*` pushes are
-attached to a GitHub release automatically.
 
 ## Project layout
 
@@ -227,7 +251,11 @@ resources/            # app icon, Win32 RC, Qt resource bundle
 translations/         # .ts files (de_DE)
 tests/                # QtTest binaries — importer + repository
 packaging/windows/    # Inno Setup script
-.github/workflows/    # CI build, test, package, release
+packaging/linux/      # desktop file, AppStream metainfo, icon
+packaging/flatpak/    # Flatpak manifest
+packaging/build-deb.sh  # .deb builder (also used by release.yml)
+debian/control        # .deb control template
+.github/workflows/    # CI (Windows, Linux) and release.yml
 ```
 
 ## Status

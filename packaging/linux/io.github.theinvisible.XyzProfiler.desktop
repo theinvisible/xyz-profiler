@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=XYZ-Profiler
+GenericName=Movie collection manager
+GenericName[de]=Filmsammlungs-Verwaltung
+Comment=Manage your DVD, Blu-ray and 4K UHD collection
+Comment[de]=DVD-, Blu-ray- und 4K-UHD-Sammlung verwalten
+Exec=xyz-profiler
+Icon=io.github.theinvisible.XyzProfiler
+Terminal=false
+Categories=Office;Database;Qt;
+Keywords=dvd;bluray;blu-ray;uhd;movie;film;collection;catalog;profiler;tmdb;sammlung;
+StartupNotify=true
+StartupWMClass=xyz-profiler

@@ -149,6 +149,7 @@ qt_add_executable(xyz-profiler
 
 target_compile_definitions(xyz-profiler PRIVATE
     APP_VERSION_STRING="${PROJECT_VERSION}"
+    APP_ID_STRING="${XYZ_APP_ID}"
 )
 
 set(TS_FILES
@@ -205,4 +206,19 @@ if(WIN32)
         message(WARNING
             "windeployqt not found — xyz-profiler.exe will need Qt's bin/ on PATH.")
     endif()
+endif()
+
+# --- Linux install layout (.deb via packaging/build-deb.sh, Flatpak) ---------
+# Translations are compiled into the binary's resources (qt_add_translations),
+# so the executable plus the desktop integration files is the whole install.
+if(UNIX AND NOT APPLE)
+    include(GNUInstallDirs)
+    set(_xyz_linux_dir "${CMAKE_SOURCE_DIR}/packaging/linux")
+    install(TARGETS xyz-profiler RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(FILES "${_xyz_linux_dir}/${XYZ_APP_ID}.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+    install(FILES "${_xyz_linux_dir}/${XYZ_APP_ID}.metainfo.xml"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+    install(FILES "${_xyz_linux_dir}/${XYZ_APP_ID}.png"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps")
 endif()

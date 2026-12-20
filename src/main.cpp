@@ -128,6 +128,9 @@ int runGui(int argc, char* argv[],
     QCoreApplication::setApplicationVersion(QStringLiteral(APP_VERSION_STRING));
     QCoreApplication::setOrganizationName(QStringLiteral("xyz-profiler"));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/app.ico")));
+    // Lets Wayland compositors match the window to the installed .desktop
+    // file (packaging/linux/) and show its icon in the dock / task switcher.
+    QGuiApplication::setDesktopFileName(QStringLiteral(APP_ID_STRING));
 
     // Translations
     static QTranslator appTranslator;
@@ -215,7 +218,7 @@ int main(int argc, char* argv[])
     {
         QCoreApplication probe(argc, argv);
         QCoreApplication::setApplicationName(QStringLiteral("xyz-profiler"));
-        QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+        QCoreApplication::setApplicationVersion(QStringLiteral(APP_VERSION_STRING));
 
         QCommandLineParser parser;
         parser.setApplicationDescription(

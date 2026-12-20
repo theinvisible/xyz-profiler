@@ -1,0 +1,25 @@
+# Everything a release build needs on Debian/Ubuntu. release.yml (job deb, container ubuntu:26.04) installs
+# exactly this list; locally: sudo apt-get install $(grep -vE '^\s*(#|$)' packaging/build-depends.txt)
+#
+# Compiler and tools.
+build-essential
+g++
+cmake
+ninja-build
+git
+ca-certificates
+dpkg-dev
+file
+# Qt 6 (>= 6.5): Core/Gui/Widgets/Network/Sql/Concurrent/Test from qtbase, Svg, LinguistTools (lrelease).
+qt6-base-dev
+qt6-svg-dev
+qt6-tools-dev
+qt6-tools-dev-tools
+qt6-l10n-tools
+# Runtime plugins the tests load: the SQLite driver (test_movie_repository, FTS5) and the offscreen QPA plugin.
+libqt6sql6-sqlite
+qt6-qpa-plugins
+# Headers Qt6Gui's CMake config looks for.
+libgl-dev
+libvulkan-dev
+libxkbcommon-dev

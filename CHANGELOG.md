@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to XYZ-Profiler are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). The section of a version is also the
+text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
+
+## [Unreleased]
+
+## [0.4.0] - 2026-12-20
+
+### Added
+
+- **Packages for Linux:** a `.deb` for Ubuntu 26.04 and newer, and a Flatpak
+  bundle for any other distribution. Both install a menu entry and an icon.
+- **Owned and wishlist titles are kept apart.** DVD Profiler stores wishlist
+  entries in the same `Collection.xml`, so until now they appeared among your
+  discs and counted towards the total. A filter in the toolbar switches between
+  Owned (the default), Wishlist and All, and the status bar counts both
+  separately. The status can be changed in the edit dialog.
+- **Loans:** lend a title from the detail pane (borrower and an optional due
+  date) and take it back again. The loan history imported from DVD Profiler is
+  shown in a History section.
+- **The rest of the DVD Profiler data is now visible:** all four of your review
+  ratings (film, video, audio, extras; three of them also as optional list
+  columns), custom fields (shown and editable), purchase price and suggested
+  retail price, collection number, "counts as", wish priority and your links.
+- Click the cover in the detail pane to flip to the back cover.
+
+### Changed
+
+- Scrolling through large collections is smooth: covers are now loaded in the
+  background instead of while the grid and the list are drawn.
+- Resizing the window and switching themes are faster.
+
+### Fixed
+
+- `xyz-profiler --version` reported 0.3.0 regardless of the actual version.
+
+## [0.3.0] - 2026-05-31
+
+First public release, for Windows: import from DVD Profiler 4, SQLite library
+with full-text search, cover grid and list view, title editing, TMDb lookups
+and bulk matching, calendar window, English and German interface.

@@ -1,0 +1,330 @@
+# Release (process in RELEASE.md).
+#
+# A tag vX.Y.Z builds the packages and publishes them as one GitHub release:
+#   windows  setup EXE (Inno Setup) + portable ZIP                xyz-profiler-X.Y.Z-windows-x64-setup.exe / .zip
+#   deb      package for Ubuntu 26.04, built in ubuntu:26.04      xyz-profiler_X.Y.Z.resolute_amd64.deb
+#   flatpak  bundle for any distribution (KDE runtime)            XYZ-Profiler-X.Y.Z-x86_64.flatpak
+# The release is created once, in the publish job, with every file attached. If the package jobs created it
+# themselves, they would race each other and send the text several times.
+#
+# Dry run: started by hand on a branch (gh workflow run release.yml --ref <branch>) it builds all packages as
+# artifacts of the run but publishes nothing.
+name: release
+
+on:
+  push:
+    tags:
+      # Plain vX.Y.Z only. 'v*.*.*' would also match v1.2.0-rc1, which project(... VERSION) does not accept.
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Check version and notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tag and CMakeLists.txt have to agree. Nothing rewrites the file during the release: what it says is
+      # what every package (xyz-profiler --version) and every build of this commit reports.
+      - name: Version
+        id: version
+        run: |
+          CMAKE_VERSION="$(grep -zoP 'project\(xyz-profiler\s+VERSION\s+\K[0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt \
+                           | tr -d '\0' || true)"
+          [ -n "${CMAKE_VERSION}" ] || { echo "No version found in CMakeLists.txt." >&2; exit 1; }
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if [ "${VERSION}" != "${CMAKE_VERSION}" ]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match CMakeLists.txt (${CMAKE_VERSION})." >&2
+              echo "Bump project(xyz-profiler VERSION ...), commit, and tag exactly that commit." >&2
+              exit 1
+            fi
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            VERSION="${CMAKE_VERSION}"
+            echo "Dry run on ${GITHUB_REF}: packages are built but not published." >&2
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${VERSION}"
+
+      # A release without notes is refused here, before the builds, instead of appearing with an empty text.
+      - name: Release notes exist
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          packaging/changelog-section.sh "${VERSION}" >/dev/null || {
+            echo "CHANGELOG.md: move the notes under [Unreleased] to a [${VERSION}] section." >&2
+            exit 1
+          }
+          grep -q "<release version=\"${VERSION}\"" packaging/linux/io.github.theinvisible.XyzProfiler.metainfo.xml || {
+            echo "packaging/linux/io.github.theinvisible.XyzProfiler.metainfo.xml has no <release version=\"${VERSION}\">." >&2
+            exit 1
+          }
+
+  windows:
+    name: Windows (setup EXE + ZIP)
+    needs: prepare
+    # Pinned to windows-2022: Qt's win64_msvc2022_64 binaries and ilammy/msvc-dev-cmd expect the VS 2022 layout
+    # (same as build-windows.yml).
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      # Same Qt as build-windows.yml; see the note there before bumping.
+      QT_VERSION: 6.10.2
+      BUILD_DIR: build
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: 'qt5compat qtimageformats'
+          dir: C:/Qt
+          cache: true
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Configure
+        run: cmake -S . -B "${{ env.BUILD_DIR }}" -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      # windeployqt (POST_BUILD in src/CMakeLists.txt) puts the Qt DLLs and plugins next to the .exe.
+      - name: Build
+        run: cmake --build "${{ env.BUILD_DIR }}" -j
+
+      - name: Test
+        run: ctest --test-dir "${{ env.BUILD_DIR }}" --output-on-failure
+
+      - name: Stage and ZIP
+        id: zip
+        shell: pwsh
+        run: |
+          $stage = "stage/xyz-profiler"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          $bld = "${{ env.BUILD_DIR }}"
+          Copy-Item "$bld/xyz-profiler.exe" $stage
+          Get-ChildItem "$bld/*.dll" -File | Copy-Item -Destination $stage
+          foreach ($d in 'platforms','imageformats','iconengines','styles',
+                         'tls','generic','networkinformation','translations',
+                         'sqldrivers') {
+            if (Test-Path "$bld/$d") { Copy-Item "$bld/$d" $stage -Recurse -Force }
+          }
+          $zip = "xyz-profiler-${env:VERSION}-windows-x64.zip"
+          Compress-Archive -Path $stage -DestinationPath $zip -Force
+          "zip=$zip" | Out-File -Append $env:GITHUB_OUTPUT
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Setup EXE
+        id: setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc `
+            "/DAppVersion=${env:VERSION}" `
+            "/DStagedRoot=$pwd\stage\xyz-profiler" `
+            "/DAppIconFile=$pwd\resources\app.ico" `
+            "/Opackaging\windows" `
+            "packaging\windows\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+          $exe = "packaging/windows/xyz-profiler-${env:VERSION}-windows-x64-setup.exe"
+          if (-not (Test-Path $exe)) { throw "Setup EXE missing: $exe" }
+          Get-Item $exe | Format-List Name, Length
+          "exe=$exe" | Out-File -Append $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xyz-profiler-windows
+          path: |
+            ${{ steps.zip.outputs.zip }}
+            ${{ steps.setup.outputs.exe }}
+          if-no-files-found: error
+          retention-days: 30
+
+  deb:
+    name: Ubuntu 26.04 (.deb)
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Git (for checkout)
+        run: apt-get update && apt-get install -y git
+
+      - uses: actions/checkout@v4
+
+      - name: Build dependencies
+        run: |
+          grep -vE '^\s*(#|$)' packaging/build-depends.txt \
+            | xargs env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+
+      # Read from the container instead of hard-coded: 26.04 is resolute.
+      - name: Distribution
+        id: os
+        run: |
+          . /etc/os-release
+          echo "codename=${VERSION_CODENAME}" >> "$GITHUB_OUTPUT"
+          echo "Target: ${PRETTY_NAME} (${VERSION_CODENAME})"
+
+      # XYZ_RUN_TESTS: run the unit tests once against the Qt and GCC of the target distribution.
+      - name: Build the package
+        id: package
+        run: |
+          deb="$(XYZ_VERSION_SUFFIX="~${{ steps.os.outputs.codename }}" XYZ_RUN_TESTS=1 \
+                 bash packaging/build-deb.sh . dist | tail -n1)"
+          [ -f "$deb" ] || { echo "build-deb.sh did not report a package: $deb" >&2; exit 1; }
+          echo "deb=${deb}" >> "$GITHUB_OUTPUT"
+
+      # The CLI path (--version) runs on a QCoreApplication and needs no display.
+      - name: Verify the package
+        run: |
+          deb="${{ steps.package.outputs.deb }}"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          DEBIAN_FRONTEND=noninteractive apt-get install -y "$deb"   # absolute path, so apt treats it as a file
+          xyz-profiler --version
+          xyz-profiler --version | grep -qF "${{ needs.prepare.outputs.version }}"
+          test -f /usr/share/applications/io.github.theinvisible.XyzProfiler.desktop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xyz-profiler-deb
+          path: ${{ steps.package.outputs.deb }}
+          if-no-files-found: error
+          retention-days: 30
+
+  flatpak:
+    name: Flatpak
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP_ID: io.github.theinvisible.XyzProfiler
+      MANIFEST: packaging/flatpak/io.github.theinvisible.XyzProfiler.yml
+      BUNDLE: XYZ-Profiler-${{ needs.prepare.outputs.version }}-x86_64.flatpak
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flatpak and flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      # --disable-rofiles-fuse: the runner lacks the FUSE support for it.
+      # --runtime-repo in the bundle: flatpak install then fetches the runtime from Flathub by itself.
+      - name: Build
+        run: |
+          flatpak-builder --user --disable-rofiles-fuse --install-deps-from=flathub \
+            --repo=repo --force-clean build-flatpak "$MANIFEST"
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo "$BUNDLE" "$APP_ID"
+          ls -lh "$BUNDLE"
+
+      # flatpak run needs a desktop session; flatpak-builder --run starts the binary in the same sandbox without one.
+      # The bundle is installed as well, so that a broken bundle shows up here and not at a user's.
+      - name: Verify
+        run: |
+          flatpak-builder --run build-flatpak "$MANIFEST" xyz-profiler --version
+          flatpak-builder --run build-flatpak "$MANIFEST" \
+            test -f "/app/share/applications/${APP_ID}.desktop"
+          flatpak install --user -y --noninteractive "$BUNDLE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xyz-profiler-flatpak
+          path: ${{ env.BUNDLE }}
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish the release
+    needs: [prepare, windows, deb, flatpak]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Everything this run built: a new package only has to be uploaded as xyz-profiler-* to end up in the release.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xyz-profiler-*
+          merge-multiple: true
+          path: packages
+
+      - name: List what will be published
+        run: ls -lh packages/
+
+      - name: Release text
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          NOTES="$(packaging/changelog-section.sh "${VERSION}")"
+          DEB="$(cd packages && ls xyz-profiler_*.deb)"
+          {
+            cat <<EOF
+          ## XYZ-Profiler ${VERSION}
+
+          ${NOTES}
+
+          ### Installation
+
+          **Windows 10/11 (64-bit):** download and run \`xyz-profiler-${VERSION}-windows-x64-setup.exe\`, or unpack
+          \`xyz-profiler-${VERSION}-windows-x64.zip\` anywhere and start \`xyz-profiler.exe\`. Neither is signed: if
+          Windows says "Windows protected your PC", click "More info" → "Run anyway".
+
+          **Ubuntu 26.04 and newer:**
+          \`\`\`bash
+          sudo apt install ./${DEB}
+          xyz-profiler
+          \`\`\`
+          The package uses the Qt 6 of Ubuntu 26.04 and does not install on older releases; use the Flatpak there.
+
+          **Any other Linux distribution (Flatpak):**
+          \`\`\`bash
+          flatpak install --user ./XYZ-Profiler-${VERSION}-x86_64.flatpak
+          flatpak run io.github.theinvisible.XyzProfiler
+          \`\`\`
+          \`flatpak install\` fetches the KDE runtime from Flathub along the way. The Flatpak can read (not write)
+          your home folder, so it finds a DVD Profiler \`Collection.xml\` and its \`Images\` folder there.
+
+          **Where your data lives:** the library (\`library.db\` plus \`covers/\`) is in
+          \`%LOCALAPPDATA%\\xyz-profiler\\xyz-profiler\` on Windows, \`~/.local/share/xyz-profiler/xyz-profiler\` on Linux
+          and \`~/.var/app/io.github.theinvisible.XyzProfiler/data/xyz-profiler/xyz-profiler\` in the Flatpak.
+
+          **Online lookups** (adding titles, posters, matching) use The Movie Database and need a free TMDb API key,
+          entered under Settings.
+          EOF
+          } > release-body.md
+          cat release-body.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: XYZ-Profiler ${{ needs.prepare.outputs.version }}
+          files: packages/*
+          body_path: release-body.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

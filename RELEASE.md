@@ -1,0 +1,132 @@
+# Release process
+
+A tag `vX.Y.Z` makes `.github/workflows/release.yml` build the packages and publish them as one GitHub release:
+
+| File | For | Built in |
+|---|---|---|
+| `xyz-profiler-X.Y.Z-windows-x64-setup.exe` | Windows 10/11, 64-bit | `windows-2022`, Qt via `install-qt-action`, Inno Setup (`packaging/windows/installer.iss`) |
+| `xyz-profiler-X.Y.Z-windows-x64.zip` | Windows, portable | same job, the staged directory the setup is made from |
+| `xyz-profiler_X.Y.Z.resolute_amd64.deb` (package version `X.Y.Z~resolute`) | Ubuntu 26.04 and newer | container `ubuntu:26.04`, `packaging/build-deb.sh` |
+| `XYZ-Profiler-X.Y.Z-x86_64.flatpak` | any Linux distribution | `ubuntu-24.04`, `flatpak-builder`, runtime `org.kde.Platform` |
+
+The release text is this version's section of `CHANGELOG.md` plus the installation instructions. GitHub appends the
+list of commits or PRs.
+
+The other two workflows are CI only and never publish: `build-windows.yml` (MSVC) and `ci.yml` (Linux, in
+`ubuntu:26.04`, because Ubuntu 24.04's Qt 6.4 is older than the 6.5 this project needs).
+
+## Step by step
+
+### 1. Bump the version
+
+In `CMakeLists.txt`:
+
+```cmake
+project(xyz-profiler
+    VERSION 0.4.0
+```
+
+**Required:** the tag has to carry exactly this version. `prepare` refuses a tag `vX.Y.Z` whose commit says anything
+else. Nothing rewrites the file during the release: what it says is what the setup, the packages
+(`xyz-profiler --version`) and every build of that commit report. Only plain `vX.Y.Z` tags trigger a release;
+`v0.4.0-rc1` does not.
+
+### 2. Write the release notes
+
+In two places. `prepare` checks both before anything is built:
+
+- **`CHANGELOG.md`:** rename `## [Unreleased]` to `## [0.4.0] - YYYY-MM-DD` and start a new, empty
+  `## [Unreleased]` above it. Write it for users, not for developers: what they notice, not how it was built.
+  Anything users must do themselves goes at the top. `packaging/changelog-section.sh 0.4.0` prints exactly the
+  text that will be published.
+- **`packaging/linux/io.github.theinvisible.XyzProfiler.metainfo.xml`:** add a
+  `<release version="0.4.0" date="YYYY-MM-DD">` entry at the top of `<releases>`, with a one-paragraph summary.
+  Software centres show it. Check it with `appstreamcli validate --no-net <file>`.
+
+### 3. Commit and push
+
+```bash
+git add CMakeLists.txt CHANGELOG.md packaging/linux/io.github.theinvisible.XyzProfiler.metainfo.xml
+git commit -m "chore: release 0.4.0"
+git push origin master
+```
+
+Then wait for `ci` and `Build (Windows)` to turn green on that commit.
+
+### 4. Tag and push
+
+```bash
+git tag -a v0.4.0 -m "XYZ-Profiler 0.4.0"
+git push origin v0.4.0
+```
+
+### 5. Wait
+
+Under *Actions → release*, `prepare` runs first, then `windows`, `deb` and `flatpak` in parallel, and finally
+`publish`. The release then appears under *Releases*. You can still edit its text there, for example to add
+screenshots.
+
+## Dry run without a release
+
+Started by hand, the workflow builds all packages with the version from `CMakeLists.txt`, uploads them as artifacts
+of the run and skips `publish`:
+
+```bash
+gh workflow run release.yml --ref <branch>
+gh run watch
+```
+
+GitHub only offers the "Run workflow" button once the workflow file is on `master`.
+
+## Rebuilding a release
+
+If a package job fails because of the runner or the network, *Re-run failed jobs* in the run is enough. If the commit
+itself is broken, do not move the tag: bump the version (`0.4.1`) and tag again. To start the workflow by hand for an
+existing tag: `gh workflow run release.yml --ref v0.4.0`.
+
+## Building locally
+
+```bash
+# .deb for the distribution you are running (dependencies: packaging/build-depends.txt, needs Qt >= 6.5)
+XYZ_RUN_TESTS=1 bash packaging/build-deb.sh . build/deb
+
+# .deb exactly as the release builds it, in Docker
+docker run --rm -v "$PWD":/src:ro -v "$PWD/build/deb":/out ubuntu:26.04 bash -c \
+  'apt-get update && grep -vE "^\s*(#|$)" /src/packaging/build-depends.txt | xargs apt-get install -y --no-install-recommends \
+   && XYZ_VERSION_SUFFIX=~resolute XYZ_RUN_TESTS=1 bash /src/packaging/build-deb.sh /src /out'
+
+# Flatpak (needs flatpak-builder)
+flatpak-builder --user --install-deps-from=flathub --force-clean --install \
+    build/flatpak packaging/flatpak/io.github.theinvisible.XyzProfiler.yml
+flatpak run io.github.theinvisible.XyzProfiler
+```
+
+## Checklist
+
+- [ ] `ctest` passes, `ci` and `Build (Windows)` on `master` are green
+- [ ] App started once on Windows and on Linux, a collection opened and browsed
+- [ ] `CHANGELOG.md`: `[Unreleased]` → `[X.Y.Z] - date`, new empty `[Unreleased]`
+- [ ] Metainfo: `<release version="X.Y.Z">`
+- [ ] `CMakeLists.txt`: `project(xyz-profiler VERSION X.Y.Z …)`
+- [ ] Commit pushed to `master`
+- [ ] Tag `vX.Y.Z` pushed
+- [ ] `release` workflow green, release has four files
+- [ ] Setup EXE installed **and started** on a Windows machine
+- [ ] .deb installed and started on Ubuntu 26.04, Flatpak on another distribution
+
+## Troubleshooting
+
+- **`prepare` fails:** the message says what is missing: tag ≠ CMakeLists, no CHANGELOG section, or no `<release>` in
+  the metainfo.
+- **`deb`: package not found in the container:** package names change between Ubuntu releases. Adjust
+  `packaging/build-depends.txt` and the `Depends`/`Recommends` in `debian/control`.
+- **`deb` installs but the app cannot open its library:** the Qt SQLite driver is a plugin that `dpkg-shlibdeps`
+  cannot see. It is listed by hand in `debian/control` (`libqt6sql6-sqlite`); keep it there.
+- **`flatpak`: runtime missing:** set `runtime-version` in the manifest to a version Flathub offers
+  (`flatpak remote-ls --user flathub --runtime | grep org.kde.Platform`).
+- **`flatpak`: a test fails only there:** the build runs `ctest` against the KDE runtime's Qt and SQLite
+  (`test_movie_repository` needs FTS5). Reproduce with the local flatpak-builder command above.
+
+## Visibility
+
+The repository is public: everybody can see a release and download its files the moment `publish` has run.

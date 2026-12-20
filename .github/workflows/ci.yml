@@ -1,0 +1,52 @@
+# Linux CI: build + unit tests against the distribution's Qt 6. Windows CI is build-windows.yml; packages and
+# releases are release.yml.
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (Ubuntu 26.04, system Qt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Ubuntu 24.04 ships Qt 6.4, below the 6.5 this project requires; 26.04 is also what the .deb targets.
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Git (for checkout)
+        run: apt-get update && apt-get install -y git
+
+      - uses: actions/checkout@v4
+
+      # Same list the .deb is built from (packaging/build-depends.txt), so CI and package agree on what is needed.
+      - name: Dependencies
+        run: |
+          grep -vE '^\s*(#|$)' packaging/build-depends.txt \
+            | xargs env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Install layout
+        run: |
+          DESTDIR="$PWD/stage" cmake --install build --prefix /usr
+          find stage -type f | sort
+          test -x stage/usr/bin/xyz-profiler
+          test -f stage/usr/share/applications/io.github.theinvisible.XyzProfiler.desktop
+          test -f stage/usr/share/metainfo/io.github.theinvisible.XyzProfiler.metainfo.xml

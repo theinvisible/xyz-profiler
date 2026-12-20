@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream data for the Flatpak and software centres. Every version needs an entry at the top of <releases>:
+     release.yml refuses a tag without one (RELEASE.md). No <screenshots> without an <image>: appstreamcli compose
+     would reject the whole component and the Flatpak build would fail. -->
+<component type="desktop-application">
+  <id>io.github.theinvisible.XyzProfiler</id>
+  <name>XYZ-Profiler</name>
+  <summary>Manage your DVD, Blu-ray and 4K UHD collection</summary>
+  <summary xml:lang="de">DVD-, Blu-ray- und 4K-UHD-Sammlung verwalten</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <developer id="io.github.theinvisible">
+    <name>Rene Hadler</name>
+  </developer>
+
+  <description>
+    <p>
+      XYZ-Profiler manages a personal collection of DVDs, Blu-rays and 4K UHDs. It is a replacement for the
+      discontinued DVD Profiler 4 and imports its Collection.xml export with every field: cast and crew, discs,
+      audio tracks, box sets, ratings, purchase details, loans and your own reviews.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Cover grid and a sortable list view with box sets you can expand</li>
+      <li>Fast full-text search over titles, overviews, cast, crew and studios</li>
+      <li>Owned and wishlist titles kept apart</li>
+      <li>Lend titles out and see the loan history</li>
+      <li>Add new titles and posters from The Movie Database (TMDb), one by one or in bulk</li>
+      <li>A calendar that shows your collection by release or purchase date</li>
+      <li>Dark, light and system themes; English and German interface</li>
+    </ul>
+    <p>Online lookups need a free TMDb API key, which you enter in the settings.</p>
+  </description>
+
+  <url type="homepage">https://github.com/theinvisible/xyz-profiler</url>
+  <url type="bugtracker">https://github.com/theinvisible/xyz-profiler/issues</url>
+
+  <launchable type="desktop-id">io.github.theinvisible.XyzProfiler.desktop</launchable>
+  <provides>
+    <binary>xyz-profiler</binary>
+  </provides>
+
+  <categories>
+    <category>Office</category>
+    <category>Database</category>
+  </categories>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.4.0" date="2026-12-20">
+      <description>
+        <p>Owned and wishlist titles are kept apart, titles can be lent out with a loan history, and the remaining
+        DVD Profiler fields (all four review ratings, custom fields, purchase price, back cover) are now shown and
+        editable. Scrolling large collections is smooth. First release with packages for Linux.</p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-05-31">
+      <description>
+        <p>First public release for Windows.</p>
+      </description>
+    </release>
+  </releases>
+</component>

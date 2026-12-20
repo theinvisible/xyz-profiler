@@ -94,6 +94,17 @@ xyz-profiler/
 │       ├── MoviePopover.h/.cpp         Qt::Popup hosting a reused MovieDetailWidget (film click)
 │       ├── DayPopover.h/.cpp           Qt::Popup list of a day's films (overflow)
 │       └── CalendarWindow.h/.cpp       Non-modal stats window: views + timeline + popovers
+├── packaging/
+│   ├── windows/installer.iss   Inno Setup script
+│   ├── linux/                  .desktop, AppStream metainfo, 256 px icon (app id
+│   │                           io.github.theinvisible.XyzProfiler)
+│   ├── flatpak/                Flatpak manifest (org.kde.Platform)
+│   ├── build-deb.sh            .deb builder — the one path for CI and local
+│   ├── build-depends.txt       apt build deps (deb job + ci.yml install exactly these)
+│   └── changelog-section.sh    prints a version's CHANGELOG.md section
+├── debian/control              .deb control template (@VERSION@ / @DEPENDS@)
+├── CHANGELOG.md                user-facing notes; a version's section = its release text
+├── RELEASE.md                  release process, dry run, troubleshooting
 └── tests/
     ├── CMakeLists.txt
     ├── test_dvdprofiler_xml_importer.cpp   QtTest, registered with ctest
@@ -235,7 +246,12 @@ Widgets / Sql / Svg / Test / LinguistTools.
 - **Box-set grouping**: parents expandable in the list (tree) view with
   children nested beneath, SET badge in the cover grid
 - **Internationalisation**: English + German via `qt_add_translations`
-- **Packaging**: Inno Setup script + GitHub Actions workflow
+- **Packaging & releases**: a `vX.Y.Z` tag runs `.github/workflows/release.yml`
+  → Windows setup EXE + portable ZIP (Inno Setup), `.deb` for Ubuntu 26.04
+  (`packaging/build-deb.sh` in an `ubuntu:26.04` container) and a Flatpak
+  bundle (KDE runtime), published as one GitHub release whose text is the
+  version's `CHANGELOG.md` section. Process in `RELEASE.md`. CI only:
+  `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
 five binaries (importer, repository, calendar buckets, domain ops, collection
@@ -512,6 +528,27 @@ Things that cost time to rediscover. When you touch one of these, start here.
   dropping the phantom named-key text on Windows. **Don't go back to bare
   `action->setShortcut(QKeySequence::Quit/Preferences)`** — route standard keys
   through the helper.
+
+### Releases & Linux packaging
+
+- **One version source:** `project(xyz-profiler VERSION …)` in the top-level
+  `CMakeLists.txt` → `APP_VERSION_STRING`. `release.yml`'s `prepare` job refuses
+  a tag that disagrees, and also refuses one without a `CHANGELOG.md` section or
+  a `<release version>` in the metainfo. Bump all three together (`RELEASE.md`).
+- `XYZ_APP_ID` (`io.github.theinvisible.XyzProfiler`) names the desktop file,
+  metainfo, icon and Flatpak, and is passed to `setDesktopFileName()` so Wayland
+  maps the window to the desktop entry. Renaming it means renaming the files in
+  `packaging/linux/` and the manifest.
+- **Qt ≥ 6.5 rules out Ubuntu 24.04** (it ships 6.4): the `.deb` and Linux CI
+  build in an `ubuntu:26.04` container; the Flatpak uses the KDE runtime.
+- The Qt SQLite driver and QPA plugins are *plugins*, invisible to
+  `dpkg-shlibdeps` — `debian/control` lists `libqt6sql6-sqlite` and
+  `qt6-qpa-plugins` by hand. Without them the `.deb` installs but cannot open
+  the library.
+- The Flatpak build runs `ctest` inside the sandbox, which is what proves FTS5
+  works with the runtime's SQLite. It has `--filesystem=home:ro` because DP4
+  covers are referenced by path in the DP4 Images folder; a portal grant would
+  not survive a restart.
 
 ## Useful references
 
