@@ -7,6 +7,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-30
+
 ### Fixed
 
 - Windows: the program no longer opens a console window next to its own window.
