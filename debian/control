@@ -8,9 +8,9 @@ Recommends: qt6-wayland, qt6-translations-l10n, qt6-image-formats-plugins
 Maintainer: Rene Hadler <noreply@users.noreply.github.com>
 Description: DVD / Blu-ray / 4K UHD collection manager
  XYZ-Profiler manages a personal collection of DVDs, Blu-rays and 4K UHDs.
- It replaces the discontinued DVD Profiler 4 and imports its Collection.xml
- export with every field: cast and crew, discs, audio tracks, box sets,
- ratings, purchase details, loans and reviews.
+ It replaces the discontinued DVD Profiler 4 and imports its backups
+ (including all covers) and its Collection.xml export: cast and crew, discs,
+ audio tracks, box sets, ratings, purchase details, loans and reviews.
  .
  Cover grid and list view, full-text search, owned / wishlist filter, loan
  tracking, a release / purchase calendar and online lookups on The Movie

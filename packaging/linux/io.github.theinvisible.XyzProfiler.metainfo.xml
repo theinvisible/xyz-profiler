@@ -18,8 +18,8 @@
   <description>
     <p>
       XYZ-Profiler manages a personal collection of DVDs, Blu-rays and 4K UHDs. It is a replacement for the
-      discontinued DVD Profiler 4 and imports its backups (including all covers) and its Collection.xml export: cast and crew, discs,
-      audio tracks, box sets, ratings, purchase details, loans and your own reviews.
+      discontinued DVD Profiler 4 and imports its backups (including all covers) and its Collection.xml export:
+      cast and crew, discs, audio tracks, box sets, ratings, purchase details, loans and your own reviews.
     </p>
     <p>Features:</p>
     <ul>
@@ -50,6 +50,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.0" date="2026-12-30">
+      <description>
+        <p>DVD Profiler backups (.dpb) can be imported directly, including all covers. Discs are shown and can be
+        edited, combo packs appear under their best format, and TMDb data can be previewed and picked field by field
+        before it is applied. The edit dialog has a new look, and a click on a cover shows it large.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-20">
       <description>
         <p>Owned and wishlist titles are kept apart, titles can be lent out with a loan history, and the remaining

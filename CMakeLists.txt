@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(xyz-profiler
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "DVD / Blu-ray collection manager (XYZ-Profiler)"
     HOMEPAGE_URL "https://github.com/theinvisible/xyz-profiler"
     LANGUAGES CXX

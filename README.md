@@ -234,7 +234,7 @@ The Windows installer can also be built locally:
 ```powershell
 $staged = "$pwd\build\stage\xyz-profiler"
 ISCC.exe `
-  "/DAppVersion=0.4.0" `
+  "/DAppVersion=0.5.0" `
   "/DStagedRoot=$staged" `
   "/DAppIconFile=$pwd\resources\app.ico" `
   packaging\windows\installer.iss

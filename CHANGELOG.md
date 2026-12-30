@@ -7,6 +7,11 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+Your library is updated automatically the first time you start this version. Make a
+copy of it beforehand if you want to be able to go back to 0.4.0.
+
 ### Added
 
 - **Import DVD Profiler backups (`*.dpb`) directly.** A backup is a single file
@@ -17,7 +22,6 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
   of a combo pack (such as Blu-ray + 4K UHD), and the headings inside cast and
   crew lists. Import your collection again to fill them in for existing titles.
   A combo pack is listed under its best disc, so 4K + Blu-ray shows as 4K UHD.
-
 - **Discs tab in the detail pane:** every disc of a title with its content, label,
   disc ID, layers and, if set, location and slot. The edit dialog has the same
   tab to change, add, remove and reorder discs.
@@ -45,8 +49,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
   details. If you picked your own cover before, the one chosen last is saved.
 - Studio, company and country names that contain a comma ("Metro-Goldwyn-Mayer,
   Inc.") are no longer split in two when a title is saved in the edit dialog.
-- Saving a title in the edit dialog no longer cuts its runtime to 600 minutes, which
-  affected long box sets.
+- Saving a title in the edit dialog no longer cuts its runtime to 600 minutes. If
+  you edited a long box set with an earlier version, check its runtime.
 - Enter in the TMDb search or the genre field of the edit dialog no longer saves
   and closes the dialog.
 
