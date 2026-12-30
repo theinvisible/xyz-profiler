@@ -195,6 +195,10 @@ xyz-profiler.exe path\to\Collection.xml `
 | `--search, -s <query>` | After import, run an FTS5 search and dump hits |
 | `--detail, -d <id>` | Dump full detail for the movie with that ID |
 
+On Windows the program is a GUI application, so an interactive terminal does not
+wait for it. In scripts use `start /wait xyz-profiler.exe …` (cmd) or
+`Start-Process -Wait` (PowerShell) if the next step needs the result.
+
 ## Configuration
 
 User preferences live in an INI file under the platform's app-config

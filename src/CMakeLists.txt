@@ -192,6 +192,10 @@ qt_add_executable(xyz-profiler
     $<$<PLATFORM_ID:Windows>:${CMAKE_SOURCE_DIR}/resources/app.rc>
 )
 
+# Without this, Windows opens a console window next to the main window. The CLI
+# mode finds its console in main.cpp.
+set_target_properties(xyz-profiler PROPERTIES WIN32_EXECUTABLE TRUE)
+
 target_compile_definitions(xyz-profiler PRIVATE
     APP_VERSION_STRING="${PROJECT_VERSION}"
     APP_ID_STRING="${XYZ_APP_ID}"

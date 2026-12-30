@@ -624,6 +624,13 @@ Things that cost time to rediscover. When you touch one of these, start here.
   into `<br>`. **Don't revert these labels to AutoText/PlainText**, and feed any
   new free-text field through `toDisplayHtml()` for the same consistency.
 
+### Windows: GUI application with a CLI mode
+
+- `WIN32_EXECUTABLE` is set, or Windows opens a console window next to the main
+  window. `ParentConsole` in `main.cpp` attaches to the calling terminal when there
+  are arguments and makes Qt log to stderr; without it the CLI mode is silent.
+  Check `--version` in a terminal *and* through a pipe after changing either.
+
 ### Menu shortcuts & QKeySequence standard keys
 
 - On **Windows**, `QKeySequence::Quit` and `QKeySequence::Preferences` don't

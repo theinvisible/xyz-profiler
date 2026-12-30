@@ -22,7 +22,59 @@
 #include <QStandardPaths>
 #include <QTranslator>
 
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <cstdio>
+#endif
+
 namespace {
+
+// ---------------------------------------------------------------------------
+// Console output on Windows
+// ---------------------------------------------------------------------------
+// The program is built as a GUI application, which starts without a console.
+// Called with arguments, it writes to the terminal it was started from, or to
+// wherever its output was redirected.
+class ParentConsole {
+public:
+#ifdef Q_OS_WIN
+    ParentConsole()
+    {
+        const bool hasOut = isUsable(STD_OUTPUT_HANDLE);
+        const bool hasErr = isUsable(STD_ERROR_HANDLE);
+        m_attached = AttachConsole(ATTACH_PARENT_PROCESS);
+        FILE* ignored = nullptr;
+        if (m_attached && !hasOut) freopen_s(&ignored, "CONOUT$", "w", stdout);
+        if (m_attached && !hasErr) freopen_s(&ignored, "CONOUT$", "w", stderr);
+
+        // Without a console Qt sends messages to the debugger and shows --help
+        // in a message box, even if the output is redirected.
+        if (m_attached || hasErr) qputenv("QT_FORCE_STDERR_LOGGING", "1");
+        if (m_attached || hasOut) qputenv("QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES", "1");
+    }
+
+    // For the GUI: Ctrl+C in that terminal must not end it.
+    void release()
+    {
+        if (m_attached) FreeConsole();
+        m_attached = false;
+    }
+
+private:
+    static bool isUsable(DWORD which)
+    {
+        const HANDLE handle = GetStdHandle(which);
+        return handle && handle != INVALID_HANDLE_VALUE && GetFileType(handle) != FILE_TYPE_UNKNOWN;
+    }
+
+    bool m_attached = false;
+#else
+    void release() {}
+#endif
+};
 
 // ---------------------------------------------------------------------------
 // CLI mode
@@ -227,7 +279,8 @@ int main(int argc, char* argv[])
 {
     QString xmlInput, dbInput, libraryRootInput;
 
-    {
+    if (argc > 1) {
+        ParentConsole console;
         QCoreApplication probe(argc, argv);
         QCoreApplication::setApplicationName(QStringLiteral("xyz-profiler"));
         QCoreApplication::setApplicationVersion(QStringLiteral(APP_VERSION_STRING));
@@ -279,6 +332,7 @@ int main(int argc, char* argv[])
             return runCli(args, parser, imagesOpt, detailOpt, dbOpt,
                           libraryRootOpt, searchOpt);
         }
+        console.release();
     }
 
     return runGui(argc, argv, dbInput);
