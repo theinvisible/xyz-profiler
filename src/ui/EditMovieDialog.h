@@ -21,11 +21,12 @@ class QWidget;
 
 namespace xyz {
 
+class DiscsEditor;
 class FlowLayout;
 class TmdbClient;
 
 // Dialog for adding or editing a movie. Constructed from a full Movie copy, so
-// unedited fields — cast, discs, box-set membership — are preserved. TMDb is an
+// unedited fields — cast, box-set membership — are preserved. TMDb is an
 // optional prefill source; manual editing and saving works without it.
 class EditMovieDialog : public QDialog {
     Q_OBJECT
@@ -113,6 +114,7 @@ private:
     QPlainTextEdit* m_notes       = nullptr;
     QPlainTextEdit* m_myLinks     = nullptr;
     QTableWidget*   m_customFields = nullptr;
+    DiscsEditor*    m_discs       = nullptr;
 
     QLineEdit*      m_tmdbSearch  = nullptr;
     QListWidget*    m_tmdbResults = nullptr;

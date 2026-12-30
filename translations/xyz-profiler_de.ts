@@ -334,6 +334,89 @@
     </message>
 </context>
 <context>
+    <name>xyz::DiscsEditor</name>
+    <message>
+        <location filename="../src/ui/DiscsEditor.cpp" line="+66"/>
+        <source>Add disc</source>
+        <translation>Disk hinzufügen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove disc</source>
+        <translation>Disk entfernen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move up</source>
+        <translation>Nach oben</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Move down</source>
+        <translation>Nach unten</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Dual-layered</source>
+        <translation>Zweischichtig</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Dual-sided</source>
+        <translation>Beidseitig</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Content</source>
+        <translation>Inhalt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Label</source>
+        <translation>Bezeichnung</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disc ID</source>
+        <translation>Disk-ID</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Side B is dual-layered</source>
+        <translation>Seite B ist zweischichtig</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Content (side B)</source>
+        <translation>Inhalt (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Label (side B)</source>
+        <translation>Bezeichnung (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disc ID (side B)</source>
+        <translation>Disk-ID (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Location</source>
+        <translation>Standort</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Slot</source>
+        <translation>Fach</translation>
+    </message>
+    <message>
+        <location line="+67"/>
+        <source>Disc %1</source>
+        <translation>Disk %1</translation>
+    </message>
+</context>
+<context>
     <name>xyz::EditMovieDialog</name>
     <message>
         <location filename="../src/ui/EditMovieDialog.cpp" line="+113"/>
@@ -354,6 +437,11 @@
         <location line="+1"/>
         <source>Content</source>
         <translation>Inhalt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Discs</source>
+        <translation>Disks</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -630,7 +718,7 @@
         <translation>Meine Links</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+28"/>
         <source>TMDb is not configured. You can still enter and save the title manually.</source>
         <translation>TMDb ist nicht eingerichtet. Du kannst den Titel trotzdem manuell erfassen und speichern.</translation>
     </message>
@@ -1437,29 +1525,29 @@ um die Details anzuzeigen.</translation>
     </message>
     <message>
         <location line="+72"/>
-        <location line="+348"/>
+        <location line="+362"/>
         <source>Show back</source>
         <translation>Rückseite zeigen</translation>
     </message>
     <message>
-        <location line="-302"/>
+        <location line="-316"/>
         <source>My rating</source>
         <translation>Meine Wertung</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location line="+369"/>
+        <location line="+382"/>
         <source>Extras</source>
         <translation>Extras</translation>
     </message>
     <message>
-        <location line="-360"/>
-        <location line="+368"/>
+        <location line="-373"/>
+        <location line="+381"/>
         <source>Find on TMDb…</source>
         <translation>Auf TMDb suchen …</translation>
     </message>
     <message>
-        <location line="-311"/>
+        <location line="-324"/>
         <source>Bonus features</source>
         <translation>Bonusmaterial</translation>
     </message>
@@ -1489,7 +1577,7 @@ um die Details anzuzeigen.</translation>
         <translation>Technik</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+39"/>
         <source>Custom fields</source>
         <translation>Eigene Felder</translation>
     </message>
@@ -1504,7 +1592,7 @@ um die Details anzuzeigen.</translation>
         <translation>Notizen</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>Show front</source>
         <translation>Vorderseite zeigen</translation>
     </message>
@@ -1519,7 +1607,7 @@ um die Details anzuzeigen.</translation>
         <translation>%1 min</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+32"/>
         <source>My rating · %1/10</source>
         <translation>Meine Wertung · %1/10</translation>
     </message>
@@ -1565,16 +1653,98 @@ um die Details anzuzeigen.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+191"/>
         <source>Location</source>
         <translation>Standort</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-188"/>
         <source>Added</source>
         <translation>Hinzugefügt</translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+136"/>
+        <source>The discs are listed with the titles in this box set.</source>
+        <translation>Die Disks stehen bei den einzelnen Titeln dieses Box-Sets.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No disc information for this title.</source>
+        <translation>Keine Disk-Informationen zu diesem Titel.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+1"/>
+        <source>Disc %1</source>
+        <translation>Disk %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Dual-layered</source>
+        <translation>Zweischichtig</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Single-layered</source>
+        <translation>Einschichtig</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Label (side A)</source>
+        <translation>Bezeichnung (Seite A)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Label</source>
+        <translation>Bezeichnung</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disc ID (side A)</source>
+        <translation>Disk-ID (Seite A)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Disc ID</source>
+        <translation>Disk-ID</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Layers (side A)</source>
+        <translation>Schichten (Seite A)</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Layers</source>
+        <translation>Schichten</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Content (side B)</source>
+        <translation>Inhalt (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Label (side B)</source>
+        <translation>Bezeichnung (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Disc ID (side B)</source>
+        <translation>Disk-ID (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Layers (side B)</source>
+        <translation>Schichten (Seite B)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Slot</source>
+        <translation>Fach</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>Collection no.</source>
         <translation>Sammlungsnr.</translation>
     </message>
@@ -1594,8 +1764,8 @@ um die Details anzuzeigen.</translation>
         <translation>Meine Links</translation>
     </message>
     <message>
-        <location line="-596"/>
-        <location line="+369"/>
+        <location line="-675"/>
+        <location line="+382"/>
         <location line="+159"/>
         <source>Video</source>
         <translation>Bild</translation>
@@ -1606,14 +1776,14 @@ um die Details anzuzeigen.</translation>
         <translation>Bildformat</translation>
     </message>
     <message>
-        <location line="-528"/>
-        <location line="+369"/>
+        <location line="-541"/>
+        <location line="+382"/>
         <location line="+169"/>
         <source>Audio</source>
         <translation>Ton</translation>
     </message>
     <message>
-        <location line="-730"/>
+        <location line="-743"/>
         <source>Lent out</source>
         <translation>Verliehen</translation>
     </message>
@@ -1628,7 +1798,7 @@ um die Details anzuzeigen.</translation>
         <translation>Gesehen</translation>
     </message>
     <message>
-        <location line="+727"/>
+        <location line="+740"/>
         <source>Subtitles</source>
         <translation>Untertitel</translation>
     </message>
@@ -1638,12 +1808,13 @@ um die Details anzuzeigen.</translation>
         <translation>Regionalcode</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-413"/>
+        <location line="+415"/>
         <source>Discs</source>
-        <translation>Discs</translation>
+        <translation>Disks</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+77"/>
         <source>Easter eggs: </source>
         <translation>Easter Eggs: </translation>
     </message>

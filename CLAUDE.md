@@ -88,6 +88,7 @@ xyz-profiler/
 │       ├── TmdbMatchDialog.h/.cpp      TMDb candidate picker with poster thumbnails
 │       ├── BulkTmdbMatchDialog.h/.cpp  Batch TMDb match: one row per movie, live search, poster preview
 │       ├── AddTitleDialog.h/.cpp       "Add a title" — rich TMDb search/discover lookup + filters
+│       ├── DiscsEditor.h/.cpp          Disc list + form (Discs tab of the edit dialog)
 │       ├── EditMovieDialog.h/.cpp      Add/edit a movie: tabbed form, TMDb prefill, cover image editing
 │       ├── ImportPreviewDialog.h/.cpp  Two-phase import confirmation
 │       ├── LendDialog.h/.cpp           Lend out: borrower name + optional due date
@@ -118,6 +119,7 @@ xyz-profiler/
     ├── test_import_writer.cpp              re-import keeps TMDb links / covers
     ├── test_movie_repository.cpp
     ├── test_calendar_buckets.cpp
+    ├── test_discs_editor.cpp              the one widget test (offscreen on Linux)
     ├── test_domain_ops.cpp                 matchesStatus / displayAmount / LoanOps
     ├── test_collection_filter.cpp          CollectionFilterProxyModel over the list model
     └── data/
@@ -168,7 +170,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   siblings under `src/importers/`
 - SQLite persistence (`xyz_db` lib): WAL mode, foreign keys, versioned
   migrations (v1: full schema + FTS5, v2: tmdb_id, v3: canonical disc-format
-  vocabulary — UltraHD→UHD, v4: media types / HDR / dividers), `MovieRepository`
+  vocabulary — UltraHD→UHD, v4: media types / HDR / dividers, v5: best
+  format of a combo pack), `MovieRepository`
   with CRUD (insert / `remove`) + bulk + FTS5 search (bm25 ranking), plus
   cheap single-column cover updates (`setCoverFront` / `setCoverBack`) that
   skip the full upsert + child re-insert
@@ -188,7 +191,7 @@ Widgets / Sql / Svg / Test / LinguistTools.
     header for column visibility
   - `MovieDetailWidget` — `QScrollArea` (462px): fixed header (cover,
     title, meta, genre chips, rating, TMDb button) + tabbed sections
-    (Overview / Cast & Crew / Tech / Notes). Cover + icons cached via
+    (Overview / Cast & Crew / Tech / Discs / Notes). Cover + icons cached via
     `QPixmapCache`
   - View toggle: Grid View ↔ List View via `QStackedWidget`
   - `Theme` / `DarkFusionStyle` — Fusion + QPalette for Dark/Light/System,
@@ -262,8 +265,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-seven binaries (both importers, import writer, repository, calendar buckets,
-domain ops, collection filter).
+eight binaries (both importers, import writer, repository, calendar buckets,
+domain ops, collection filter, disc editor).
 
 ## Roadmap
 
@@ -525,7 +528,8 @@ Things that cost time to rediscover. When you touch one of these, start here.
 
 ### Combo packs and cast/crew headings
 
-- `Movie::format` stays the single primary format (sorting, badge, edit dialog);
+- `Movie::format` stays the single primary format (sorting, badge, edit dialog):
+  the best disc in the box, see `primaryMediaFormat()` (v5 refiled older rows).
   `mediaTypes` holds all of them. Read it through `allMediaTypes()`, which
   ignores the list once an edit has made it stale.
 - `actors` / `credits` contain **headings** as entries (`Person::isDivider()`,

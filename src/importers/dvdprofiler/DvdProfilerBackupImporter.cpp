@@ -399,15 +399,14 @@ private:
             m_movie.caseType = named(QStringLiteral("Case type"), code, dpb::caseTypeName);
         m_movie.caseSlipCover = flag(0x8a);
 
-        // Media types are a bit set; like in the XML import, the first one is the
-        // primary format.
+        // Media types are a bit set.
         const int media = number(0x85);
         const char* const names[] = {"DVD", "HDDVD", "BluRay", "UltraHD"};
         for (int bit = 0; bit < 4; ++bit) {
             if (media & 1 << bit)
                 m_movie.mediaTypes << canonicalMediaFormat(QString::fromLatin1(names[bit]));
         }
-        if (!m_movie.mediaTypes.isEmpty()) m_movie.format = m_movie.mediaTypes.first();
+        m_movie.format = primaryMediaFormat(m_movie.mediaTypes);
         if (media == 0 || media > 0xF) m_notes.unknownCode(QStringLiteral("Media type"), media);
 
         if (const int code = number(0x93)) {

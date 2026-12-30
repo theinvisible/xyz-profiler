@@ -159,6 +159,7 @@ private slots:
     void replaces_on_duplicate_id();
     void cover_paths_stored_relative_to_library_root();
     void migration_v4_keeps_existing_titles();
+    void migration_v5_files_combo_packs_under_best_format();
     void dividers_roundtrip_but_stay_out_of_search();
     void changed_format_replaces_media_types();
 };
@@ -287,6 +288,33 @@ void TestMovieRepository::migration_v4_keeps_existing_titles()
     QCOMPARE(m->actors.size(), 1);
     QVERIFY(!m->actors[0].isDivider());
     QCOMPARE(m->tmdbId, 603);
+}
+
+void TestMovieRepository::migration_v5_files_combo_packs_under_best_format()
+{
+    Database db;
+    QVERIFY(db.open(QStringLiteral(":memory:")));
+    QVERIFY(Migrations::migrateToLatest(db));
+    MovieRepository repo(db);
+    const auto add = [&repo](const QString& id, const QString& format, const QStringList& types) {
+        Movie m = makeRichMovie(id);
+        m.format     = format;
+        m.mediaTypes = types;
+        return repo.insert(m);
+    };
+    const QString dvd = QStringLiteral("DVD"), bd = QStringLiteral("BluRay"), uhd = QStringLiteral("UHD");
+    QVERIFY(add(QStringLiteral("combo4k"), bd, {bd, uhd}));
+    QVERIFY(add(QStringLiteral("comboBd"), dvd, {dvd, bd}));
+    QVERIFY(add(QStringLiteral("single"), bd, {bd}));
+    QVERIFY(add(QStringLiteral("edited"), dvd, {bd, uhd}));     // stored as just DVD
+    QVERIFY(QSqlQuery(db.handle()).exec(QStringLiteral("UPDATE schema_version SET version = 4")));
+
+    QVERIFY(Migrations::migrateToLatest(db));
+    QCOMPARE(repo.getById(QStringLiteral("combo4k"))->format, uhd);
+    QCOMPARE(repo.getById(QStringLiteral("combo4k"))->mediaTypes, QStringList({bd, uhd}));
+    QCOMPARE(repo.getById(QStringLiteral("comboBd"))->format, bd);
+    QCOMPARE(repo.getById(QStringLiteral("single"))->format, bd);
+    QCOMPARE(repo.getById(QStringLiteral("edited"))->format, dvd);
 }
 
 void TestMovieRepository::dividers_roundtrip_but_stay_out_of_search()

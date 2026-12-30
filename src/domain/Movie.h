@@ -22,8 +22,8 @@ struct MediaBanners {
 
 // A film/series entry. Adds movie-specific fields on top of MediaItem.
 //
-// `format` holds the primary disc format ("DVD", "BluRay", "UHD", ...) — the
-// first `<MediaTypes>` flag the source export marks as True wins.
+// `format` holds the primary disc format ("DVD", "BluRay", "UHD", ...) — for
+// combo packs the best one, see primaryMediaFormat().
 //
 // `features` carries the set of enabled feature names (the DP4 element
 // name without the "Feature" prefix — e.g. "SceneAccess", "Commentary",

@@ -315,6 +315,18 @@ const QStringList kV4Statements = {
         "SELECT id, 0, format FROM movies WHERE format IS NOT NULL AND format <> ''"),
 };
 
+// v5: combo packs were filed under their first format, which made a 4K + Blu-ray
+// set a plain Blu-ray. Refile them under the best one (primaryMediaFormat()).
+// Titles whose format was edited have only that one format and are not touched.
+const QStringList kV5Statements = {
+    QStringLiteral(
+        "UPDATE movies SET format = ("
+        "SELECT value FROM movie_media_types t WHERE t.movie_id = movies.id "
+        "ORDER BY CASE value WHEN 'UHD' THEN 0 WHEN 'BluRay' THEN 1 "
+        "WHEN 'HDDVD' THEN 2 WHEN 'DVD' THEN 3 ELSE 4 END, position LIMIT 1) "
+        "WHERE (SELECT COUNT(*) FROM movie_media_types t WHERE t.movie_id = movies.id) > 1"),
+};
+
 bool applyMigration(QSqlQuery& q, int version, QString* err)
 {
     switch (version) {
@@ -338,6 +350,11 @@ bool applyMigration(QSqlQuery& q, int version, QString* err)
             if (!exec(q, sql, err)) return false;
         }
         return true;
+    case 5:
+        for (const auto& sql : kV5Statements) {
+            if (!exec(q, sql, err)) return false;
+        }
+        return true;
     default:
         if (err) *err = QStringLiteral("Unknown migration version %1").arg(version);
         return false;
@@ -348,7 +365,7 @@ bool applyMigration(QSqlQuery& q, int version, QString* err)
 
 int Migrations::latestVersion()
 {
-    return 4;
+    return 5;
 }
 
 int Migrations::currentVersion(Database& db, QString* errorString)

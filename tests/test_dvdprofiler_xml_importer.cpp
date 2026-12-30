@@ -995,7 +995,7 @@ void TestDvdProfilerXmlImporter::parses_headings_combo_media_and_hdr()
     const auto res = parse(xml);
     QVERIFY2(res.ok, qPrintable(res.errorString));
     const auto& m = res.movies.first();
-    QCOMPARE(m.format, QStringLiteral("BluRay"));
+    QCOMPARE(m.format, QStringLiteral("UHD"));
     QCOMPARE(m.mediaTypes, QStringList({QStringLiteral("BluRay"), QStringLiteral("UHD")}));
     QVERIFY(m.videoFormat.hdr10 && !m.videoFormat.dolbyVision);
     QCOMPARE(m.actors.size(), 3);

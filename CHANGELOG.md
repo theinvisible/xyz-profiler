@@ -16,11 +16,21 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 - **More of what DVD Profiler knows:** HDR10 and Dolby Vision, all disc formats
   of a combo pack (such as Blu-ray + 4K UHD), and the headings inside cast and
   crew lists. Import your collection again to fill them in for existing titles.
+  A combo pack is listed under its best disc, so 4K + Blu-ray shows as 4K UHD.
+
+- **Discs tab in the detail pane:** every disc of a title with its content, label,
+  disc ID, layers and, if set, location and slot. The edit dialog has the same
+  tab to change, add, remove and reorder discs.
 
 ### Changed
 
 - Importing again keeps your TMDb links and the covers saved in the library.
   Before, both were lost. The preview says how many titles will be replaced.
+
+### Fixed
+
+- The age rating in the detail pane shows the rating itself ("FSK-12") instead of
+  a cut-off system name ("Film & T").
 
 ## [0.4.0] - 2026-12-20
 

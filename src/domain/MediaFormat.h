@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 namespace xyz {
 
@@ -38,6 +39,17 @@ inline QString canonicalMediaFormat(const QString& raw)
         return QStringLiteral("DVD");
 
     return f;   // unknown format — keep the source label
+}
+
+// The format a combo pack is filed under: the best disc in the box, so a
+// 4K + Blu-ray set reads as 4K. Takes canonical codes; formats it does not know
+// only win when there is nothing else. Migration v5 mirrors this order in SQL.
+inline QString primaryMediaFormat(const QStringList& formats)
+{
+    for (const QString& best : {QStringLiteral("UHD"), QStringLiteral("BluRay"),
+                                QStringLiteral("HDDVD"), QStringLiteral("DVD")})
+        if (formats.contains(best)) return best;
+    return formats.value(0);
 }
 
 } // namespace xyz

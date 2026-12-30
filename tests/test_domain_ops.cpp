@@ -34,6 +34,11 @@ private slots:
     void statusKeysRoundTrip();
     void unknownStatusKeyFallsBackToOwned();
 
+    // --- RatingInfo / Disc -------------------------------------------------
+    void ratingLabel_data();
+    void ratingLabel();
+    void discIdsAreGroupedAndNormalized();
+
     // --- MonetaryAmount ----------------------------------------------------
     void displayAmountPrefersSourceFormatting();
     void displayAmountFallsBackToValueAndCurrency();
@@ -207,6 +212,41 @@ void TestDomainOps::historyIsPreservedAcrossLendCycles()
 
     QCOMPARE(m.events.size(), 3);
     QCOMPARE(m.events.first().userFirstName, QStringLiteral("Legacy"));
+}
+
+void TestDomainOps::ratingLabel_data()
+{
+    QTest::addColumn<QString>("system");
+    QTest::addColumn<QString>("value");
+    QTest::addColumn<int>("age");
+    QTest::addColumn<QString>("label");
+    QTest::newRow("dp4 german") << "Film & Television" << "FSK-12" << 12 << "FSK-12";
+    QTest::newRow("dp4 uk")     << "Film" << "18" << 18 << "18";
+    QTest::newRow("dp4 us")     << "Film" << "R" << 17 << "R";
+    QTest::newRow("by hand")    << "FSK" << "12" << 12 << "FSK 12";
+    QTest::newRow("age only")   << "Film & Television" << "" << 16 << "16+";
+    QTest::newRow("unrated")    << "Film" << "" << 0 << "";
+}
+
+void TestDomainOps::ratingLabel()
+{
+    QFETCH(QString, system);
+    QFETCH(QString, value);
+    QFETCH(int, age);
+    RatingInfo r;
+    r.system = system;
+    r.value  = value;
+    r.age    = age;
+    QTEST(xyz::ratingLabel(r), "label");
+}
+
+void TestDomainOps::discIdsAreGroupedAndNormalized()
+{
+    const QString id = QStringLiteral("0419554C75970651");
+    QCOMPARE(groupedDiscId(id), QStringLiteral("0419-554C-7597-0651"));
+    QCOMPARE(normalizedDiscId(QStringLiteral(" 0419-554c-7597-0651 ")), id);
+    QCOMPARE(normalizedDiscId(QStringLiteral("my-disc 1")), QStringLiteral("my-disc 1"));
+    QCOMPARE(groupedDiscId(QStringLiteral("short")), QStringLiteral("short"));
 }
 
 QTEST_GUILESS_MAIN(TestDomainOps)

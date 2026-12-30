@@ -1,6 +1,7 @@
 #include "ui/EditMovieDialog.h"
 
 #include "tmdb/TmdbClient.h"
+#include "ui/DiscsEditor.h"
 #include "ui/FlowLayout.h"
 #include "ui/IconFactory.h"
 #include "ui/Theme.h"
@@ -148,6 +149,7 @@ void EditMovieDialog::buildUi_()
 
     auto* detailsTab = makeTab(tr("Details"));
     auto* contentTab = makeTab(tr("Content"));
+    auto* discsTab = makeTab(tr("Discs"));
     auto* coversTab = makeTab(tr("Covers"));
     auto* tmdbTab = makeTab(tr("TMDb"));
 
@@ -478,6 +480,10 @@ void EditMovieDialog::buildUi_()
     m_myLinks = new QPlainTextEdit(m_movie.myLinks);
     m_myLinks->setMinimumHeight(55);
     contentTab->insertWidget(contentTab->count() - 1, m_myLinks, 1);
+
+    // ---- Discs -------------------------------------------------------------
+    m_discs = new DiscsEditor(m_movie.discs);
+    discsTab->insertWidget(discsTab->count() - 1, m_discs);
 
     root->addWidget(tabs, 1);
 
@@ -880,6 +886,8 @@ void EditMovieDialog::commit_()
         field.value = valueItem ? valueItem->text() : QString();
         m_movie.customFields << field;
     }
+
+    m_movie.discs = m_discs->discs();
 
     m_movie.collectionNumber = m_collectionNumber->value();
     m_movie.countAs          = m_countAs->value();

@@ -517,6 +517,19 @@ void MovieDetailWidget::buildTabs_(QVBoxLayout* contentLayout)
         m_tabs->addTab(area, tr("Tech"));
     }
 
+    // --- Discs ------------------------------------------------------------
+    {
+        QVBoxLayout* l = nullptr;
+        auto* area = makePage(l);
+        auto* discs = new QWidget;
+        m_discsLayout = new QVBoxLayout(discs);
+        m_discsLayout->setContentsMargins(0, 0, 0, 0);
+        m_discsLayout->setSpacing(12);
+        l->addWidget(discs);
+        l->addStretch();
+        m_tabs->addTab(area, tr("Discs"));
+    }
+
     // --- Notes ------------------------------------------------------------
     {
         QVBoxLayout* l = nullptr;
@@ -613,6 +626,7 @@ void MovieDetailWidget::populateTab_(int index)
     case TabOverview: populateOverview_(m_current); break;
     case TabCast:     populateCast_(m_current);     break;
     case TabTech:     populateTech_(m_current);     break;
+    case TabDiscs:    populateDiscs_(m_current);    break;
     case TabNotes:    populateNotes_(m_current);    break;
     default: return;
     }
@@ -713,10 +727,9 @@ void MovieDetailWidget::populateHeader_(const Movie& m)
         l->setStyleSheet(QStringLiteral("color:%1;").arg(pal.text2.name()));
         addMeta(l);
     }
-    if (m.rating.age > 0 || !m.rating.value.isEmpty()) {
-        const QString sys = m.rating.system.isEmpty() ? QStringLiteral("FSK") : m.rating.system;
-        const QString val = m.rating.value.isEmpty() ? QString::number(m.rating.age) : m.rating.value;
-        auto* badge = new QLabel(QStringLiteral("%1 %2").arg(sys, val));
+    if (const QString rating = ratingLabel(m.rating); !rating.isEmpty()) {
+        auto* badge = new QLabel(rating);
+        badge->setToolTip(m.rating.system);
         QFont f = badge->font(); f.setBold(true); f.setPointSizeF(f.pointSizeF() - 1); badge->setFont(f);
         badge->setStyleSheet(QStringLiteral(
             "QLabel{background:%1;color:white;border-radius:4px;padding:1px 7px;}")
@@ -932,6 +945,72 @@ void MovieDetailWidget::populateTech_(const Movie& m)
         addSpec(tr("Discs"), (allMediaTypes(m).size() > 1 ? QStringLiteral("%1 (%2)")
                                                          : QStringLiteral("%1 × %2"))
                     .arg(m.discs.size()).arg(mediaTypesLabel(m)));
+}
+
+void MovieDetailWidget::populateDiscs_(const Movie& m)
+{
+    const Palette& pal = Theme::current();
+    clearLayout(m_discsLayout);
+
+    if (m.discs.isEmpty()) {
+        auto* none = valueLabel(m.boxSet.isParent
+            ? tr("The discs are listed with the titles in this box set.")
+            : tr("No disc information for this title."));
+        none->setStyleSheet(QStringLiteral("color:%1;").arg(pal.text3.name()));
+        m_discsLayout->addWidget(none);
+        return;
+    }
+
+    int number = 0;
+    for (const Disc& d : m.discs) {
+        auto* card = new QFrame;
+        card->setObjectName(QStringLiteral("discCard"));
+        card->setStyleSheet(QStringLiteral(
+            "QFrame#discCard{border:1px solid %1;border-radius:8px;}").arg(pal.border.name()));
+        auto* v = new QVBoxLayout(card);
+        v->setContentsMargins(14, 12, 14, 12);
+        v->setSpacing(10);
+
+        ++number;
+        auto* title = new QLabel(d.descriptionSideA.isEmpty()
+            ? tr("Disc %1").arg(number)
+            : tr("Disc %1").arg(number) + QStringLiteral(" · ") + d.descriptionSideA);
+        title->setTextFormat(Qt::PlainText);
+        title->setWordWrap(true);
+        { QFont f = title->font(); f.setBold(true); title->setFont(f); }
+        title->setStyleSheet(QStringLiteral("color:%1;").arg(pal.text.name()));
+        v->addWidget(title);
+
+        auto* grid = new QGridLayout;
+        grid->setHorizontalSpacing(22);
+        grid->setVerticalSpacing(12);
+        grid->setColumnStretch(0, 1);
+        grid->setColumnStretch(1, 1);
+        int idx = 0;
+        const auto addField = [&](const QString& label, const QString& value) {
+            if (value.isEmpty()) return;
+            grid->addWidget(makeField(label, value), idx / 2, idx % 2, Qt::AlignTop);
+            ++idx;
+        };
+        const auto layers = [](bool dual) { return dual ? tr("Dual-layered") : tr("Single-layered"); };
+
+        // Only flipper discs have a side B worth naming.
+        const bool sideB = d.dualSided || d.dualLayeredSideB || !d.descriptionSideB.isEmpty()
+                        || !d.discIdSideB.isEmpty() || !d.labelSideB.isEmpty();
+        addField(sideB ? tr("Label (side A)")   : tr("Label"),   d.labelSideA);
+        addField(sideB ? tr("Disc ID (side A)") : tr("Disc ID"), groupedDiscId(d.discIdSideA));
+        addField(sideB ? tr("Layers (side A)")  : tr("Layers"),  layers(d.dualLayeredSideA));
+        if (sideB) {
+            addField(tr("Content (side B)"), d.descriptionSideB);
+            addField(tr("Label (side B)"),   d.labelSideB);
+            addField(tr("Disc ID (side B)"), groupedDiscId(d.discIdSideB));
+            addField(tr("Layers (side B)"),  layers(d.dualLayeredSideB));
+        }
+        addField(tr("Location"), d.location);
+        addField(tr("Slot"),     d.slot);
+        v->addLayout(grid);
+        m_discsLayout->addWidget(card);
+    }
 }
 
 void MovieDetailWidget::populateNotes_(const Movie& m)

@@ -188,7 +188,7 @@ private slots:
             {0x40, "2.5"}, {0x40, "3.5"}, {0x40, "2.5"}, {0x40, "3.5"},
             {0x4b, "David"}, {0x8b, ""}, {0x4d, "01/20/2025"}, {0x96, "\"\""},
             {0x68, "David\"\"0\"01/18/2025\"19:09:49"}}, "12");
-        QCOMPARE(m.format, QStringLiteral("BluRay"));
+        QCOMPARE(m.format, QStringLiteral("UHD"));      // the best disc names the set
         QCOMPARE(m.mediaTypes, QStringList({QStringLiteral("BluRay"), QStringLiteral("UHD")}));
         QVERIFY(m.videoFormat.hdr10 && m.videoFormat.dolbyVision);
         QCOMPARE(m.subtitles, QStringList({QStringLiteral("English"), QStringLiteral("German"),

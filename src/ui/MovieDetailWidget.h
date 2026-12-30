@@ -56,21 +56,22 @@ private:
     void populateOverview_(const Movie& m);
     void populateCast_(const Movie& m);
     void populateTech_(const Movie& m);
+    void populateDiscs_(const Movie& m);
     void populateNotes_(const Movie& m);
 
     // Tab indices, in the order buildTabs_ adds them.
-    enum Tab { TabOverview = 0, TabCast, TabTech, TabNotes, TabCount };
+    enum Tab { TabOverview = 0, TabCast, TabTech, TabDiscs, TabNotes, TabCount };
     // Populate one tab from m_current if it hasn't been populated for the
     // current movie yet. updateFromMovie only fills the visible tab; the rest
     // are filled on demand when the user switches to them. This keeps each
-    // selection change cheap (header + one tab) instead of rebuilding all four.
+    // selection change cheap (header + one tab) instead of rebuilding all of them.
     void populateTab_(int index);
 
     // --- Top-level ----------------------------------------------------------
     QStackedWidget* m_stack       = nullptr;   // 0 = placeholder, 1 = content
     bool            m_hasMovie    = false;
     Movie           m_current;
-    bool            m_tabPopulated[TabCount] = {false, false, false, false};
+    bool            m_tabPopulated[TabCount] = {};
 
     // --- Header -------------------------------------------------------------
     QLabel*      m_cover     = nullptr;
@@ -119,6 +120,9 @@ private:
 
     // Tech tab
     QGridLayout* m_specGrid = nullptr;
+
+    // Discs tab
+    QVBoxLayout* m_discsLayout = nullptr;
 
     // Notes tab
     QLabel*      m_notesText  = nullptr;

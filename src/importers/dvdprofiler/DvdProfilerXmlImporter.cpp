@@ -128,9 +128,8 @@ void readCredits(QXmlStreamReader& r, Movie& m)
     }
 }
 
-// DVD Profiler flags the primary disc format with a "True"/"true" boolean
-// for each media type. The first one that matches becomes the primary format;
-// combo packs keep the full list in `mediaTypes`. The DP4 element name
+// DVD Profiler has a "True"/"true" boolean for each media type in the box.
+// All of them go into `mediaTypes`, the best one becomes `format`. The DP4 element name
 // (e.g. "UltraHD") is mapped to the app's canonical code ("UHD") so imported
 // entries share one vocabulary with hand-entered ones — see MediaFormat.h.
 void readMediaTypes(QXmlStreamReader& r, Movie& m)
@@ -140,9 +139,9 @@ void readMediaTypes(QXmlStreamReader& r, Movie& m)
         const QString val  = r.readElementText().trimmed();
         if (isTruthy(val)) {
             m.mediaTypes << canonicalMediaFormat(name);
-            if (m.format.isEmpty()) m.format = m.mediaTypes.last();
         }
     }
+    m.format = primaryMediaFormat(m.mediaTypes);
 }
 
 AudioTrack readAudioTrack(QXmlStreamReader& r)

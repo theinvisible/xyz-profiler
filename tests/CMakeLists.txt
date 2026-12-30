@@ -42,6 +42,17 @@ xyz_add_test(test_domain_ops
     xyz_domain
 )
 
+# The one widget test. On Linux it sets the offscreen platform itself.
+xyz_add_test(test_discs_editor
+    test_discs_editor.cpp
+    xyz_domain
+    Qt6::Widgets
+)
+target_sources(test_discs_editor PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.h
+    ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.cpp)
+target_include_directories(test_discs_editor PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 xyz_add_test(test_movie_repository
     test_movie_repository.cpp
     xyz_db
