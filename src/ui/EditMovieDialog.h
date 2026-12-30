@@ -1,6 +1,7 @@
 #pragma once
 
 #include "domain/Movie.h"
+#include "tmdb/TmdbChanges.h"
 #include "tmdb/TmdbTypes.h"
 
 #include <QDialog>
@@ -44,6 +45,9 @@ public:
     QString selectedFrontCoverPath() const { return m_pendingFrontCoverPath; }
     QString selectedBackCoverPath() const { return m_pendingBackCoverPath; }
 
+protected:
+    void keyPressEvent(QKeyEvent* event) override;
+
 private:
     void buildUi_();
     void buildTmdbUi_(QVBoxLayout* root);
@@ -53,7 +57,11 @@ private:
                                const QString& error);
     void onTmdbMovieFinished_(const TmdbMovieDetails& details,
                               const QString& error);
-    void applyTmdbDetails_(const TmdbMovieDetails& details);
+    void requestTmdbDetails_(bool preview);
+    void updateTmdbButtons_();
+    TmdbFieldValues currentTmdbValues_() const;
+    void showTmdbPreview_(const TmdbFieldValues& proposed, const QList<TmdbChange>& changes);
+    void applyTmdbFields_(const TmdbFieldValues& proposed, const QList<TmdbField>& fields);
     QWidget* makeTmdbResultRow_(const TmdbCandidate& candidate);
     QWidget* makeCoverPanel_(const QString& title, QLabel* preview,
                              QPushButton** chooseButton, QPushButton** clearButton);
@@ -71,7 +79,8 @@ private:
     QStringList m_genres;
     QList<TmdbCandidate> m_tmdbCandidates;
     quint64     m_tmdbRequestId = 0;
-    int         m_pendingTmdbId = 0;
+    int         m_pendingTmdbId = 0;         // details are being loaded for this one
+    bool        m_previewPending = false;
     QString     m_tmdbPosterPath;
     QString     m_pendingFrontCoverPath;
     QString     m_pendingBackCoverPath;
@@ -122,6 +131,7 @@ private:
 
     QLineEdit*      m_tmdbSearch  = nullptr;
     QListWidget*    m_tmdbResults = nullptr;
+    QPushButton*    m_tmdbPreview = nullptr;   // only when editing an existing title
     QPushButton*    m_tmdbApply   = nullptr;
     QLabel*         m_tmdbStatus  = nullptr;
 };

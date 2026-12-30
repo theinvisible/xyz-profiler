@@ -29,7 +29,8 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
   dark / light / system palettes.
 - **Add / edit / delete titles** — a tabbed edit dialog mutates a full copy
   of the movie, so untouched fields (cast, discs, box-set membership) survive
-  a save. Optional in-dialog TMDb prefill, and pick / preview / clear custom
+  a save. Optional in-dialog TMDb prefill (with a preview to pick
+  single fields), and pick / preview / clear custom
   front & back cover images.
 - **TMDb integration** — async v3 search with poster thumbnails;
   *Match on TMDb* links an existing entry, *Add a title* does a rich

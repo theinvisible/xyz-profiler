@@ -56,6 +56,8 @@ target_include_directories(xyz_importers
 
 # --- TMDb client -----------------------------------------------------------
 add_library(xyz_tmdb STATIC
+    tmdb/TmdbChanges.h
+    tmdb/TmdbChanges.cpp
     tmdb/TmdbClient.h
     tmdb/TmdbClient.cpp
     tmdb/TmdbTypes.h
@@ -142,6 +144,8 @@ qt_add_executable(xyz-profiler
     ui/DayPopover.cpp
     ui/CalendarWindow.h
     ui/CalendarWindow.cpp
+    ui/TmdbPreviewDialog.h
+    ui/TmdbPreviewDialog.cpp
     ui/TmdbMatchDialog.h
     ui/TmdbMatchDialog.cpp
     ui/AddTitleDialog.h

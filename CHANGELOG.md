@@ -21,6 +21,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 - **Discs tab in the detail pane:** every disc of a title with its content, label,
   disc ID, layers and, if set, location and slot. The edit dialog has the same
   tab to change, add, remove and reorder discs.
+- **Preview before updating a title from TMDb:** the edit dialog shows current and
+  new values side by side, and you uncheck whatever should stay as it is.
 
 ### Changed
 
@@ -34,6 +36,11 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 - The age rating in the detail pane shows the rating itself ("FSK-12") instead of
   a cut-off system name ("Film & T").
+- Applying TMDb data in the edit dialog no longer empties fields for which TMDb
+  has no data, and no longer replaces the cover after a failed download of the
+  details. If you picked your own cover before, the one chosen last is saved.
+- Enter in the TMDb search or the genre field of the edit dialog no longer saves
+  and closes the dialog.
 
 ## [0.4.0] - 2026-12-20
 

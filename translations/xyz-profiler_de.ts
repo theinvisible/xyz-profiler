@@ -427,7 +427,7 @@
 <context>
     <name>xyz::EditMovieDialog</name>
     <message>
-        <location filename="../src/ui/EditMovieDialog.cpp" line="+115"/>
+        <location filename="../src/ui/EditMovieDialog.cpp" line="+102"/>
         <source>Edit Movie</source>
         <translation>Film bearbeiten</translation>
     </message>
@@ -437,7 +437,7 @@
         <translation>Film hinzufügen</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+48"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
@@ -746,17 +746,27 @@
         <translation>TMDb durchsuchen, um Felder vorauszufüllen und diesen Titel zu verknüpfen.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+17"/>
+        <source>Preview…</source>
+        <translation>Vorschau…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shows what would change and lets you choose</source>
+        <translation>Zeigt, was sich ändern würde, und lässt dich auswählen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Apply selected TMDb data</source>
         <translation>Ausgewählte TMDb-Daten übernehmen</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+23"/>
         <source>Loading TMDb details...</source>
         <translation>TMDb-Details werden geladen …</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+14"/>
         <source>Searching TMDb...</source>
         <translation>Suche auf TMDb …</translation>
     </message>
@@ -767,16 +777,22 @@
     </message>
     <message>
         <location line="+4"/>
+        <location line="+48"/>
         <source>Select a match, then apply it.</source>
         <translation>Treffer auswählen und dann übernehmen.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="-15"/>
+        <source>Everything already matches TMDb.</source>
+        <translation>Alles stimmt bereits mit TMDb überein.</translation>
+    </message>
+    <message>
+        <location line="+68"/>
         <source>TMDb data applied. Review the fields before saving.</source>
         <translation>TMDb-Daten übernommen. Prüfe die Felder vor dem Speichern.</translation>
     </message>
     <message numerus="yes">
-        <location line="+78"/>
+        <location line="+56"/>
         <source>%n vote(s)</source>
         <translation>
             <numerusform>%n Stimme</numerusform>
@@ -794,7 +810,7 @@
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+79"/>
         <source>Select cover image</source>
         <translation>Coverbild auswählen</translation>
     </message>
@@ -2165,6 +2181,124 @@ Mit Qt 6 Widgets entwickelt.</translation>
         <location line="-88"/>
         <source>No person found matching &quot;%1&quot;.</source>
         <translation>Keine Person gefunden für „%1“.</translation>
+    </message>
+</context>
+<context>
+    <name>xyz::TmdbPreviewDialog</name>
+    <message>
+        <location filename="../src/ui/TmdbPreviewDialog.cpp" line="+42"/>
+        <source>Preview of TMDb Data</source>
+        <translation>Vorschau der TMDb-Daten</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Uncheck everything that should stay as it is.</source>
+        <translation>Häkchen entfernen bei allem, was bleiben soll, wie es ist.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Current</source>
+        <translation>Aktuell</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>New from TMDb</source>
+        <translation>Neu von TMDb</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Unchanged or unknown to TMDb: %1</source>
+        <translation>Unverändert oder TMDb nicht bekannt: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Apply</source>
+        <translation>Übernehmen</translation>
+    </message>
+    <message>
+        <location line="+83"/>
+        <source>No cover</source>
+        <translation>Kein Cover</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Loading…</source>
+        <translation>Wird geladen…</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Could not load the image</source>
+        <translation>Bild konnte nicht geladen werden</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Original title</source>
+        <translation>Originaltitel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sort title</source>
+        <translation>Sortiertitel</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Year</source>
+        <translation>Jahr</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Runtime</source>
+        <translation>Laufzeit</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Genres</source>
+        <translation>Genres</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Studios</source>
+        <translation>Studios</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Countries</source>
+        <translation>Länder</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Overview</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Front cover</source>
+        <translation>Vorderseite</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>TMDb link</source>
+        <translation>TMDb-Verknüpfung</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
     </message>
 </context>
 </TS>

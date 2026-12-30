@@ -66,6 +66,26 @@ target_sources(test_discs_editor PRIVATE
     ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.cpp)
 target_include_directories(test_discs_editor PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+xyz_add_test(test_tmdb_changes
+    test_tmdb_changes.cpp
+    xyz_tmdb
+)
+
+xyz_add_test(test_tmdb_preview_dialog
+    test_tmdb_preview_dialog.cpp
+    xyz_tmdb
+    Qt6::Widgets
+)
+target_sources(test_tmdb_preview_dialog PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/ui/TmdbPreviewDialog.h
+    ${CMAKE_SOURCE_DIR}/src/ui/TmdbPreviewDialog.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/CoverViewer.h
+    ${CMAKE_SOURCE_DIR}/src/ui/CoverViewer.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp)
+target_include_directories(test_tmdb_preview_dialog PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/ui)
+
 xyz_add_test(test_movie_repository
     test_movie_repository.cpp
     xyz_db

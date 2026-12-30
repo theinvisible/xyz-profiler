@@ -1,11 +1,13 @@
 #include "ui/EditMovieDialog.h"
 
+#include "domain/ListText.h"
 #include "tmdb/TmdbClient.h"
 #include "ui/CoverViewer.h"
 #include "ui/DiscsEditor.h"
 #include "ui/FlowLayout.h"
 #include "ui/IconFactory.h"
 #include "ui/Theme.h"
+#include "ui/TmdbPreviewDialog.h"
 
 #include <QComboBox>
 #include <QDateEdit>
@@ -16,6 +18,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -51,22 +54,6 @@ QLabel* fieldLabel(const QString& text)
     auto* l = new QLabel(text);
     l->setStyleSheet(QStringLiteral("color:%1;").arg(Theme::current().text2.name()));
     return l;
-}
-
-QString joinValues(const QStringList& values)
-{
-    return values.join(QStringLiteral(", "));
-}
-
-QStringList splitValues(const QString& text)
-{
-    QStringList out;
-    for (const QString& part : text.split(QChar(','), Qt::SkipEmptyParts)) {
-        const QString value = part.trimmed();
-        if (!value.isEmpty() && !out.contains(value, Qt::CaseInsensitive))
-            out << value;
-    }
-    return out;
 }
 
 // One removable genre chip: pill label + "×" button, styled like the detail
@@ -123,6 +110,18 @@ EditMovieDialog::EditMovieDialog(const Movie& movie, TmdbClient* tmdb, bool isNe
                 this, &EditMovieDialog::onTmdbMovieFinished_);
     }
     buildUi_();
+}
+
+// A line edit passes Enter on after returnPressed, and the dialog would then
+// press Save: searching TMDb or adding a genre closed the dialog.
+void EditMovieDialog::keyPressEvent(QKeyEvent* event)
+{
+    const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+    if (enter && ((m_tmdbSearch && m_tmdbSearch->hasFocus()) || m_genreInput->hasFocus())) {
+        event->accept();
+        return;
+    }
+    QDialog::keyPressEvent(event);
 }
 
 void EditMovieDialog::buildUi_()
@@ -281,8 +280,8 @@ void EditMovieDialog::buildUi_()
     grid->addWidget(m_ratingAge, r, 1);
     ++r;
 
-    m_studios = new QLineEdit(joinValues(m_movie.studios));
-    m_mediaCompanies = new QLineEdit(joinValues(m_movie.mediaCompanies));
+    m_studios = new QLineEdit(joinListText(m_movie.studios));
+    m_mediaCompanies = new QLineEdit(joinListText(m_movie.mediaCompanies));
     grid->addWidget(fieldLabel(tr("Studios")), r, 0);
     grid->addWidget(m_studios, r, 1, 1, 3);
     ++r;
@@ -290,7 +289,7 @@ void EditMovieDialog::buildUi_()
     grid->addWidget(m_mediaCompanies, r, 1, 1, 3);
     ++r;
 
-    m_countries = new QLineEdit(joinValues(m_movie.countriesOfOrigin));
+    m_countries = new QLineEdit(joinListText(m_movie.countriesOfOrigin));
     grid->addWidget(fieldLabel(tr("Countries")), r, 0);
     grid->addWidget(m_countries, r, 1, 1, 3);
     ++r;
@@ -535,34 +534,43 @@ void EditMovieDialog::buildTmdbUi_(QVBoxLayout* root)
     m_tmdbResults->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tmdbResults->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     connect(m_tmdbResults, &QListWidget::currentItemChanged, this,
-            [this](QListWidgetItem* cur, QListWidgetItem*) {
-        if (m_tmdbApply)
-            m_tmdbApply->setEnabled(cur && cur->data(Qt::UserRole).toInt() > 0);
-    });
+            &EditMovieDialog::updateTmdbButtons_);
     root->insertWidget(insertIndex(), m_tmdbResults, 1);
 
     auto* actionRow = new QHBoxLayout;
     actionRow->setSpacing(8);
     actionRow->addStretch();
+    if (!m_isNew) {
+        m_tmdbPreview = new QPushButton(tr("Preview…"));
+        m_tmdbPreview->setToolTip(tr("Shows what would change and lets you choose"));
+        connect(m_tmdbPreview, &QPushButton::clicked, this, [this] { requestTmdbDetails_(true); });
+        actionRow->addWidget(m_tmdbPreview);
+    }
     m_tmdbApply = new QPushButton(tr("Apply selected TMDb data"));
-    m_tmdbApply->setEnabled(false);
-    connect(m_tmdbApply, &QPushButton::clicked, this, [this] {
-        if (!m_tmdb || !m_tmdbResults || !m_tmdbResults->currentItem()) return;
-        const int tmdbId = m_tmdbResults->currentItem()->data(Qt::UserRole).toInt();
-        if (tmdbId <= 0) return;
-        m_pendingTmdbId = tmdbId;
-        m_tmdbPosterPath.clear();
-        for (const auto& c : m_tmdbCandidates) {
-            if (c.id == tmdbId) {
-                m_tmdbPosterPath = c.posterPath;
-                break;
-            }
-        }
-        if (m_tmdbStatus) m_tmdbStatus->setText(tr("Loading TMDb details..."));
-        m_tmdb->getMovie(tmdbId);
-    });
+    connect(m_tmdbApply, &QPushButton::clicked, this, [this] { requestTmdbDetails_(false); });
     actionRow->addWidget(m_tmdbApply);
     root->insertLayout(insertIndex(), actionRow);
+    updateTmdbButtons_();
+}
+
+void EditMovieDialog::updateTmdbButtons_()
+{
+    const QListWidgetItem* item = m_tmdbResults ? m_tmdbResults->currentItem() : nullptr;
+    const bool ready = m_pendingTmdbId <= 0 && item && item->data(Qt::UserRole).toInt() > 0;
+    for (QPushButton* button : {m_tmdbPreview, m_tmdbApply})
+        if (button) button->setEnabled(ready);
+}
+
+void EditMovieDialog::requestTmdbDetails_(bool preview)
+{
+    if (!m_tmdb || !m_tmdbResults || !m_tmdbResults->currentItem()) return;
+    const int tmdbId = m_tmdbResults->currentItem()->data(Qt::UserRole).toInt();
+    if (tmdbId <= 0) return;
+    m_pendingTmdbId  = tmdbId;
+    m_previewPending = preview;
+    updateTmdbButtons_();
+    if (m_tmdbStatus) m_tmdbStatus->setText(tr("Loading TMDb details..."));
+    m_tmdb->getMovie(tmdbId);
 }
 
 void EditMovieDialog::runTmdbSearch_()
@@ -571,9 +579,10 @@ void EditMovieDialog::runTmdbSearch_()
     const QString title = m_tmdbSearch->text().trimmed();
     if (title.isEmpty()) return;
 
+    m_pendingTmdbId = 0;   // a reply still under way belongs to the old results
     m_tmdbCandidates.clear();
     if (m_tmdbResults) m_tmdbResults->clear();
-    if (m_tmdbApply) m_tmdbApply->setEnabled(false);
+    updateTmdbButtons_();
     if (m_tmdbStatus) m_tmdbStatus->setText(tr("Searching TMDb..."));
     m_tmdb->searchFor(m_tmdbRequestId, title, m_year ? m_year->value() : 0);
 }
@@ -585,7 +594,7 @@ void EditMovieDialog::onTmdbSearchFinished_(quint64 requestId,
     if (requestId != m_tmdbRequestId || !m_tmdbResults) return;
     m_tmdbCandidates = candidates;
     m_tmdbResults->clear();
-    if (m_tmdbApply) m_tmdbApply->setEnabled(false);
+    updateTmdbButtons_();
 
     if (!error.isEmpty()) {
         if (m_tmdbStatus) m_tmdbStatus->setText(error);
@@ -612,40 +621,92 @@ void EditMovieDialog::onTmdbMovieFinished_(const TmdbMovieDetails& details,
                                            const QString& error)
 {
     if (m_pendingTmdbId <= 0) return;
-    const int expected = m_pendingTmdbId;
+    if (error.isEmpty() && details.id != m_pendingTmdbId) return;
     m_pendingTmdbId = 0;
+    updateTmdbButtons_();
 
     if (!error.isEmpty()) {
         if (m_tmdbStatus) m_tmdbStatus->setText(error);
         return;
     }
-    if (details.id != expected) return;
 
-    applyTmdbDetails_(details);
-    if (m_tmdbStatus)
-        m_tmdbStatus->setText(tr("TMDb data applied. Review the fields before saving."));
+    TmdbFieldValues proposed = tmdbProposedValues(details);
+    if (proposed.posterPath.isEmpty()) {
+        for (const auto& c : m_tmdbCandidates)
+            if (c.id == details.id) proposed.posterPath = c.posterPath;
+    }
+
+    const QList<TmdbChange> changes = tmdbChanges(currentTmdbValues_(), proposed);
+    if (changes.isEmpty()) {
+        if (m_tmdbStatus) m_tmdbStatus->setText(tr("Everything already matches TMDb."));
+        return;
+    }
+    if (m_previewPending) {
+        showTmdbPreview_(proposed, changes);
+        return;
+    }
+    QList<TmdbField> fields;
+    for (const TmdbChange& change : changes) fields << change.field;
+    applyTmdbFields_(proposed, fields);
 }
 
-void EditMovieDialog::applyTmdbDetails_(const TmdbMovieDetails& d)
+void EditMovieDialog::showTmdbPreview_(const TmdbFieldValues& proposed,
+                                       const QList<TmdbChange>& changes)
 {
-    if (m_title) m_title->setText(d.title);
-    if (m_original) m_original->setText(d.originalTitle);
-    if (m_sortTitle && m_sortTitle->text().trimmed().isEmpty())
-        m_sortTitle->setText(d.title);
-    if (m_year && d.releaseDate.size() >= 4)
-        m_year->setValue(d.releaseDate.left(4).toInt());
-    if (m_runtime) m_runtime->setValue(d.runtime);
-    if (m_studios) m_studios->setText(joinValues(d.productionCompanies));
-    if (m_countries) m_countries->setText(joinValues(d.productionCountries));
-    if (m_overview) m_overview->setPlainText(d.overview);
+    if (m_tmdbStatus) m_tmdbStatus->setText(tr("Select a match, then apply it."));
+    auto* dialog = new TmdbPreviewDialog(changes, m_fullCovers.value(m_coverFrontPreview),
+                                         m_tmdb, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this, dialog, proposed] {
+        applyTmdbFields_(proposed, dialog->selectedFields());
+    });
+    dialog->open();
+}
 
-    m_genres = d.genres;
-    rebuildGenreChips_();
-    m_movie.tmdbId = d.id;
-    if (!d.posterPath.isEmpty()) {
-        m_tmdbPosterPath = d.posterPath;
-        loadTmdbPosterPreview_(d.posterPath);
+// What the form holds right now, including edits that are not saved yet.
+TmdbFieldValues EditMovieDialog::currentTmdbValues_() const
+{
+    TmdbFieldValues v;
+    v.title         = m_title->text();
+    v.originalTitle = m_original->text();
+    v.sortTitle     = m_sortTitle->text();
+    v.year          = m_year->value();
+    v.runtime       = m_runtime->value();
+    v.genres        = m_genres;
+    v.studios       = splitListText(m_studios->text());
+    v.countries     = splitListText(m_countries->text());
+    v.overview      = m_overview->toPlainText();
+    v.posterPath    = m_tmdbPosterPath;
+    v.tmdbId        = m_movie.tmdbId;
+    return v;
+}
+
+void EditMovieDialog::applyTmdbFields_(const TmdbFieldValues& v, const QList<TmdbField>& fields)
+{
+    for (const TmdbField field : fields) {
+        switch (field) {
+        case TmdbField::Title:         m_title->setText(v.title); break;
+        case TmdbField::OriginalTitle: m_original->setText(v.originalTitle); break;
+        case TmdbField::SortTitle:     m_sortTitle->setText(v.sortTitle); break;
+        case TmdbField::Year:          m_year->setValue(v.year); break;
+        case TmdbField::Runtime:       m_runtime->setValue(v.runtime); break;
+        case TmdbField::Genres:
+            m_genres = v.genres;
+            rebuildGenreChips_();
+            break;
+        case TmdbField::Studios:       m_studios->setText(joinListText(v.studios)); break;
+        case TmdbField::Countries:     m_countries->setText(joinListText(v.countries)); break;
+        case TmdbField::Overview:      m_overview->setPlainText(v.overview); break;
+        case TmdbField::Poster:
+            m_tmdbPosterPath = v.posterPath;
+            m_pendingFrontCoverPath.clear();   // the last choice counts
+            loadTmdbPosterPreview_(v.posterPath);
+            break;
+        case TmdbField::Link:          m_movie.tmdbId = v.tmdbId; break;
+        }
     }
+    if (m_tmdbStatus)
+        m_tmdbStatus->setText(tr("TMDb data applied. Review the fields before saving."));
 }
 
 QWidget* EditMovieDialog::makeTmdbResultRow_(const TmdbCandidate& c)
@@ -821,9 +882,10 @@ void EditMovieDialog::loadTmdbPosterPreview_(const QString& posterPath)
     if (url.isEmpty()) return;
 
     auto* reply = m_tmdb->network()->get(QNetworkRequest(QUrl(url)));
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-        reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) return;
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, posterPath]() {
+        // Another cover may have been chosen while this one was loading.
+        if (reply->error() != QNetworkReply::NoError || posterPath != m_tmdbPosterPath) return;
         QPixmap pix;
         pix.loadFromData(reply->readAll());
         if (!pix.isNull()) showCover_(m_coverFrontPreview, pix);
@@ -864,9 +926,9 @@ void EditMovieDialog::commit_()
     m_movie.rating.value  = m_ratingValue->text().trimmed();
     m_movie.rating.age    = m_ratingAge->value();
     m_movie.review.film   = m_rating->value();
-    m_movie.studios       = splitValues(m_studios->text());
-    m_movie.mediaCompanies = splitValues(m_mediaCompanies->text());
-    m_movie.countriesOfOrigin = splitValues(m_countries->text());
+    m_movie.studios       = splitListText(m_studios->text());
+    m_movie.mediaCompanies = splitListText(m_mediaCompanies->text());
+    m_movie.countriesOfOrigin = splitListText(m_countries->text());
     m_movie.locationId    = m_location->text().trimmed();
     m_movie.purchase.place = m_purchasePlace->text().trimmed();
     m_movie.genres        = m_genres;

@@ -44,6 +44,7 @@ xyz-profiler/
 │   │   ├── Review.h           own star ratings (film/video/audio/extras)
 │   │   ├── LoanOps.h          Pure lendItem()/returnItem() — LoanInfo + Event append
 │   │   ├── EmbeddedCover.h    front/back image bytes that came inside an import file
+│   │   ├── ListText.h         comma-separated list <-> QStringList, as in the edit form
 │   │   ├── MediaFormat.h      canonicalMediaFormat() — DVD/BluRay/UHD/HDDVD vocabulary
 │   │   ├── MediaItem.h        Media-neutral base — everything reusable for games
 │   │   └── Movie.h            Movie : MediaItem (+ runtime, format, audio, video, …)
@@ -62,6 +63,7 @@ xyz-profiler/
 │   │   ├── CoverFile.h        covers/<id>f|b.<ext> naming
 │   │   └── MovieRepository.h/.cpp  insert/remove/bulk/getById/getAll/search (FTS5) + setCoverFront/Back
 │   ├── tmdb/                  TMDb v3 read API client (xyz_tmdb lib)
+│   │   ├── TmdbChanges.h/.cpp What a TMDb hit would change in a title (pure, unit-tested)
 │   │   ├── TmdbTypes.h        Candidate / Genre / BulkMatch / DiscoverQuery / MovieDetails / ImageConfig
 │   │   └── TmdbClient.h/.cpp  Async search/searchFor/movie/configuration/discover; language = app locale
 │   ├── models/                Data models for views
@@ -86,6 +88,7 @@ xyz-profiler/
 │       ├── MovieRowDelegate.h/.cpp     QTreeView row painter (cover swatch, badges, stars)
 │       ├── MovieDetailWidget.h/.cpp    QScrollArea detail pane (462px, tabbed sections)
 │       ├── TmdbMatchDialog.h/.cpp      TMDb candidate picker with poster thumbnails
+│       ├── TmdbPreviewDialog.h/.cpp    Current vs. TMDb value per field, with check boxes (edit dialog)
 │       ├── BulkTmdbMatchDialog.h/.cpp  Batch TMDb match: one row per movie, live search, poster preview
 │       ├── AddTitleDialog.h/.cpp       "Add a title" — rich TMDb search/discover lookup + filters
 │       ├── CoverViewer.h/.cpp          Large cover on click; a Qt::Popup so it also works in MoviePopover
@@ -121,6 +124,8 @@ xyz-profiler/
     ├── test_movie_repository.cpp
     ├── test_calendar_buckets.cpp
     ├── test_cover_viewer.cpp              widget test (offscreen on Linux)
+    ├── test_tmdb_changes.cpp
+    ├── test_tmdb_preview_dialog.cpp      widget test (offscreen on Linux)
     ├── test_discs_editor.cpp              widget test (offscreen on Linux)
     ├── test_domain_ops.cpp                 matchesStatus / displayAmount / LoanOps
     ├── test_collection_filter.cpp          CollectionFilterProxyModel over the list model
@@ -268,8 +273,9 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-nine binaries (both importers, import writer, repository, calendar buckets,
-domain ops, collection filter, disc editor, cover viewer).
+eleven binaries (both importers, import writer, repository, calendar buckets,
+domain ops, collection filter, disc editor, cover viewer, TMDb
+changes and preview).
 
 ## Roadmap
 
@@ -452,6 +458,18 @@ Things that cost time to rediscover. When you touch one of these, start here.
   download afterwards only if the user ticked the box.
 - Box-set parents: `MainWindow::bulkMatchTargetIds_` expands a selected parent
   to include its child titles, so matching a set matches its discs too.
+
+### TMDb data in the edit dialog
+
+- "Preview…" and "Apply" share one path: `tmdbProposedValues()` →
+  `tmdbChanges()` against the *form* (unsaved edits included) →
+  `EditMovieDialog::applyTmdbFields_()` with the chosen fields. Nothing is stored
+  before Save.
+- A value TMDb does not have never replaces an existing one. A new field needs
+  `TmdbField`, `kAllFields`, `tmdbChanges()`, the dialog's `fieldName_()` and
+  `applyTmdbFields_()`.
+- `m_tmdbPosterPath` means "download this on Save". Set it only when the poster
+  is applied, and clear it wherever another cover is chosen.
 
 ### Calendar window
 
