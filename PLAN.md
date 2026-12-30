@@ -94,10 +94,10 @@ anywhere in the tree. For an application whose reason to exist is that DP4
 became a dead end, "your data can always leave again" is a trust feature as
 much as a convenience one.
 
-### B5. Backup / restore — **S**
+### B5. Backup / restore — **done**
 
-One action that archives the SQLite library plus the `covers/` directory,
-and one that restores it. Currently a manual folder copy.
+File > Create Backup / Restore Backup, one `.xyzbak` file (`src/backup/`).
+Still open: backups on a schedule, and the command line.
 
 ### B6. Bulk edit over a multi-selection — **M**
 

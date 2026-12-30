@@ -62,6 +62,12 @@ xyz-profiler/
 │   │   ├── ImportWriter.h/.cpp  import transaction; keeps TMDb links + own covers
 │   │   ├── CoverFile.h        covers/<id>f|b.<ext> naming
 │   │   └── MovieRepository.h/.cpp  insert/remove/bulk/getById/getAll/search (FTS5) + setCoverFront/Back
+│   ├── backup/                *.xyzbak files (xyz_backup lib, no UI)
+│   │   ├── BackupFormat.h     File layout, format version, manifest, progress callback
+│   │   ├── ZstdStream.h/.cpp  Compress / unpack block by block, with checksum
+│   │   ├── TarArchive.h/.cpp  Minimal ustar writer and reader
+│   │   ├── LibraryBackup.h/.cpp   create(): snapshot + covers → one file, read back afterwards
+│   │   └── LibraryRestore.h/.cpp  prepare() checks, apply() replaces the library
 │   ├── tmdb/                  TMDb v3 read API client (xyz_tmdb lib)
 │   │   ├── TmdbChanges.h/.cpp What a TMDb hit would change in a title (pure, unit-tested)
 │   │   ├── TmdbTypes.h        Candidate / Genre / BulkMatch / DiscoverQuery / MovieDetails / ImageConfig
@@ -97,6 +103,7 @@ xyz-profiler/
 │       ├── DiscsEditor.h/.cpp          Disc list + form (Discs tab of the edit dialog)
 │       ├── EditMovieDialog.h/.cpp      Add/edit a movie: tabbed form, TMDb prefill, cover image editing
 │       ├── ImportPreviewDialog.h/.cpp  Two-phase import confirmation
+│       ├── RestoreDialog.h/.cpp        Confirmation before a backup replaces the library
 │       ├── LendDialog.h/.cpp           Lend out: borrower name + optional due date
 │       ├── SettingsDialog.h/.cpp       TMDb key, images dir, theme editor
 │       ├── CalendarBuckets.h/.cpp      Pure (testable) date bucketing — day/month/year, release|purchase
@@ -107,6 +114,7 @@ xyz-profiler/
 │       ├── MoviePopover.h/.cpp         Qt::Popup hosting a reused MovieDetailWidget (film click)
 │       ├── DayPopover.h/.cpp           Qt::Popup list of a day's films (overflow)
 │       └── CalendarWindow.h/.cpp       Non-modal stats window: views + timeline + popovers
+├── third_party/zstd/           Zstandard as one C file, unmodified (origin in its README)
 ├── packaging/
 │   ├── windows/installer.iss   Inno Setup script
 │   ├── linux/                  .desktop, AppStream metainfo, 256 px icon (app id
@@ -123,6 +131,8 @@ xyz-profiler/
     ├── test_dvdprofiler_xml_importer.cpp   QtTest, registered with ctest
     ├── test_dvdprofiler_backup_importer.cpp  synthetic .dpb files, no real data
     ├── test_import_writer.cpp              re-import keeps TMDb links / covers
+    ├── test_zstd_tar.cpp                   every truncation / changed byte is noticed
+    ├── test_library_backup.cpp             backup → restore, bad files, failures midway
     ├── test_movie_repository.cpp
     ├── test_calendar_buckets.cpp
     ├── test_cover_viewer.cpp              widget test (offscreen on Linux)
@@ -267,6 +277,7 @@ Widgets / Sql / Svg / Test / LinguistTools.
   dialog → progress bar → done
 - **Box-set grouping**: parents expandable in the list (tree) view with
   children nested beneath, SET badge in the cover grid
+- **Backup / restore**: one `.xyzbak` file with the library and all covers
 - **Internationalisation**: English + German via `qt_add_translations`
 - **Packaging & releases**: a `vX.Y.Z` tag runs `.github/workflows/release.yml`
   → Windows setup EXE + portable ZIP (Inno Setup), `.deb` for Ubuntu 26.04
@@ -276,8 +287,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-twelve binaries (both importers, import writer, repository, calendar buckets,
-domain ops, collection filter, disc editor, cover viewer, star
+fourteen binaries (both importers, import writer, repository, archive streams,
+library backup, calendar buckets, domain ops, collection filter, disc editor, cover viewer, star
 rating, TMDb changes and preview).
 
 ## Roadmap
@@ -550,6 +561,26 @@ Things that cost time to rediscover. When you touch one of these, start here.
 - Name parts escape a double quote as `~`; roles and credited names do not.
 - Covers have no id, only their position. If the image section does not end
   exactly at the end of the data, all covers are discarded.
+
+### Backups (`.xyzbak`)
+
+- tar inside one zstd frame, `manifest.json` first; layout and the rule for raising
+  `kBackupFormatVersion` are in `backup/BackupFormat.h`. Schema changes do not
+  raise it: the database carries its own version and is migrated on restore.
+- The backed-up database is a `VACUUM INTO` copy whose cover paths are rewritten to
+  `covers/<file>`, so covers from the DP4 Images folder end up in the library.
+- `LibraryRestore::apply()` must leave a complete library at every point: covers are
+  added under free names (never overwritten), all tables are replaced in **one**
+  transaction, only then are old covers deleted. A new table is picked up by itself;
+  anything stored *outside* `library.db` and `covers/` has to be added by hand.
+- Renamed covers get a `-<8 hex>` suffix. Never derive a cover's path from the
+  title id; read `coverFrontPath` / `coverBackPath`.
+- Progress in `MainWindow::onBackupStateChanged_` drives the `QProgressBar` itself.
+  `QProgressDialog::setValue()` processes events, so the result's message box opened
+  inside that call and the dialog was deleted under it (crash).
+- `m_libraryGeneration` in `LibraryController` drops poster replies that belong to a
+  library replaced meanwhile. New asynchronous writes need the same check.
+- New texts in `src/backup`: add the folder to the `lupdate` call.
 
 ### Re-import and app-only data
 

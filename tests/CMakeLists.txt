@@ -37,6 +37,17 @@ xyz_add_test(test_import_writer
     Qt6::Sql
 )
 
+xyz_add_test(test_zstd_tar
+    test_zstd_tar.cpp
+    xyz_backup
+)
+
+xyz_add_test(test_library_backup
+    test_library_backup.cpp
+    xyz_backup
+    Qt6::Sql
+)
+
 xyz_add_test(test_domain_ops
     test_domain_ops.cpp
     xyz_domain

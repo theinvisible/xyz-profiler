@@ -7,6 +7,15 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **Back up and restore your library.** File > Create Backup writes the whole
+  collection with all covers into a single `.xyzbak` file, including covers that
+  are still in the DVD Profiler Images folder. File > Restore Backup checks such a
+  file and then replaces your library with it. Your current library is saved to the
+  `backups` folder next to it first; the last three of these copies are kept.
+  Settings and your TMDb API key are not part of a backup.
+
 ## [0.5.0] - 2026-12-30
 
 Your library is updated automatically the first time you start this version. Make a

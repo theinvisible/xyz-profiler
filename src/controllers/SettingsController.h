@@ -27,6 +27,7 @@ public:
     QString calendarDateBasis()    const { return m_calendarDateBasis; }
     QString calendarView()         const { return m_calendarView; }
     QString collectionStatusFilter() const { return m_collectionStatusFilter; }
+    QString backupDirectory()      const { return m_backupDirectory; }
 
     void setTmdbApiKey(const QString& key);
     void setImagesDirectory(const QString& dir);
@@ -44,6 +45,8 @@ public:
     // Which slice of the collection the views show:
     // "owned" (default) | "wishlist" | "all". See domain/CollectionMembership.h.
     void setCollectionStatusFilter(const QString& status);
+    // The folder last used for a backup. Persisted only, no signal.
+    void setBackupDirectory(const QString& dir);
 
     static QString resolveTmdbApiKey(const SettingsController& settings);
 
@@ -74,6 +77,7 @@ private:
     QString    m_calendarDateBasis;
     QString    m_calendarView;
     QString    m_collectionStatusFilter;
+    QString    m_backupDirectory;
 };
 
 } // namespace xyz

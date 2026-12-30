@@ -52,6 +52,19 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
 
 > Add screenshots under `docs/screenshots/` and reference them here.
 
+## Backup and restore
+
+*File > Create Backup…* writes the library and all its covers into one `.xyzbak`
+file, *File > Restore Backup…* replaces the library with the content of such a
+file. The file is checked completely before anything changes, and the current
+library is first saved to `backups/` next to it (the last three are kept).
+Settings and the TMDb key are not included.
+
+The format is a tar archive compressed with zstd, so a backup can be unpacked
+without XYZ-Profiler, for example with `zstd -dc file.xyzbak | tar x`:
+`manifest.json` (format, program and schema version, date, counts), `library.db`
+(SQLite) and `covers/`.
+
 ## How it works
 
 | Layer | Module | Role |
@@ -59,6 +72,7 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
 | Domain | `xyz_domain` (header-only) | Plain-aggregate structs — `Movie`, `MediaItem`, `Person`, `Disc`, `AudioTrack`, `RatingInfo`, … Reusable for non-film media (a future `Game : MediaItem` slots in beside `Movie`). |
 | Importers | `xyz_importers` | Abstract `Importer` base + `DvdProfilerXmlImporter` + `DvdProfilerBackupImporter`; `createImporterFor()` picks by file content. Source-format-specific code is isolated here; future importers drop in as sibling modules. |
 | Persistence | `xyz_db` | `Database` (connection + pragmas), `Migrations` (versioned, idempotent — v1 schema + FTS5, v2 `tmdb_id`, v3 canonical disc format, v4 combo formats / HDR / cast headings, v5 combo packs filed under their best format), `ImportWriter` (import transaction, stores embedded covers, keeps TMDb links and own covers), `MovieRepository` (CRUD incl. `remove`, bulk insert, cheap single-column cover updates, FTS5 search). |
+| Backup | `xyz_backup` | `LibraryBackup` / `LibraryRestore` for `*.xyzbak` files, on top of a small tar reader/writer and zstd streams. Zstandard is compiled in from `third_party/zstd`. |
 | Metadata | `xyz_tmdb` | Async TMDb v3 read client (`search`/`searchFor`, `movie/{id}`, `configuration`, `discover`). A `QNetworkDiskCache` persists poster thumbnails across runs. Search/detail `language=` follows the app locale. |
 | UI | `xyz-profiler` exe | Qt Widgets. Controllers (`LibraryController`, `SettingsController`) are plain `QObject`s the UI connects to. Models: `MovieListModel` (grid), `MovieTreeModel` (box-set tree). Views/widgets: `MainWindow`, `CoverGridWidget`, `MovieRowDelegate`, `MovieDetailWidget`, plus dialogs (TMDb match, bulk match, add title, edit movie, import preview, settings). |
 
@@ -248,12 +262,14 @@ src/
   importers/
     dvdprofiler/      # DP4 Collection.xml and backup (.dpb) importers
   db/                 # SQLite Database / Migrations / MovieRepository
+  backup/             # *.xyzbak files: create, check, restore
   tmdb/               # TMDb v3 async client + types
   models/             # MovieListModel / MovieTreeModel (+ sort proxies)
   controllers/        # LibraryController, SettingsController (QObject)
   ui/                 # Qt Widgets — MainWindow, cover grid, detail pane,
                       #   delegates, theming, and the dialogs
   main.cpp            # entry point — CLI + GUI dual mode
+third_party/zstd/     # Zstandard, compiled in
 resources/            # app icon, Win32 RC, Qt resource bundle
 translations/         # .ts files (de_DE)
 tests/                # QtTest binaries — importer + repository

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "backup/LibraryBackup.h"
+
 #include <QMainWindow>
 #include <QStringList>
 
@@ -7,6 +9,7 @@ class QAction;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QProgressBar;
 class QProgressDialog;
 class QSplitter;
 class QStackedWidget;
@@ -51,6 +54,12 @@ private:
     void applyStatusFilter_();   // push the saved owned/wishlist/all onto both proxies
     void toggleTheme_();
     void showImportDialog_();
+    void showBackupDialog_();
+    void showRestoreFileDialog_();
+    void onBackupStateChanged_();
+    void onBackupFinished_(const LibraryBackup::Result& result);
+    void onRestoreReady_();
+    QString backupDirectory_() const;
     void showAddTitleDialog_();
     void showEditDialog_(const QString& movieId);
     void confirmDeleteMovie_(const QString& movieId);
@@ -71,6 +80,8 @@ private:
 
     // Menu actions
     QAction* m_actImport   = nullptr;
+    QAction* m_actBackup   = nullptr;
+    QAction* m_actRestore  = nullptr;
     QAction* m_actQuit     = nullptr;
     QAction* m_actViewList = nullptr;
     QAction* m_actViewGrid = nullptr;
@@ -118,6 +129,9 @@ private:
     // Progress
     QProgressDialog*       m_progressDlg     = nullptr;
     QProgressDialog*       m_bulkProgressDlg = nullptr;
+    QProgressDialog*       m_backupProgressDlg = nullptr;
+    QProgressBar*          m_backupProgressBar = nullptr;   // of the dialog above
+    QString                m_restoreFileName;
 
     // Calendar — separate non-modal window, created on first open and kept alive.
     CalendarWindow*        m_calendarWindow  = nullptr;

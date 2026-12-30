@@ -4,7 +4,7 @@ project(xyz-profiler
     VERSION 0.5.0
     DESCRIPTION "DVD / Blu-ray collection manager (XYZ-Profiler)"
     HOMEPAGE_URL "https://github.com/theinvisible/xyz-profiler"
-    LANGUAGES CXX
+    LANGUAGES C CXX   # C for third_party/zstd
 )
 
 set(PROJECT_LICENSE "GPL-3.0-or-later")
@@ -76,5 +76,6 @@ qt_standard_project_setup()
 
 enable_testing()
 
+add_subdirectory(third_party/zstd)
 add_subdirectory(src)
 add_subdirectory(tests)

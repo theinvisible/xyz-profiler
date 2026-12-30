@@ -116,6 +116,11 @@ License: GPL-3.0-or-later
  On Debian systems, the complete text of the GNU General Public License
  version 3 can be found in "/usr/share/common-licenses/GPL-3".
 EOF
+# zstd is compiled in; its licence as a paragraph of the same file: indented, empty lines as " .".
+{
+    printf '\nFiles: third_party/zstd/*\nCopyright: Meta Platforms, Inc. and affiliates\nLicense: BSD-3-Clause\n'
+    tr -d '\r' <"$BUILD_SRC/third_party/zstd/LICENSE" | sed -e 's/^$/./' -e 's/^/ /'
+} >>"$DOC/copyright"
 # This version's section of CHANGELOG.md, in Debian format.
 {
     printf '%s (%s) stable; urgency=medium\n\n' "$PACKAGE_NAME" "$PKG_VERSION"

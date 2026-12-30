@@ -17,6 +17,7 @@
 #include "ui/LendDialog.h"
 #include "ui/MovieDetailWidget.h"
 #include "ui/MovieRowDelegate.h"
+#include "ui/RestoreDialog.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
 #include "ui/TmdbMatchDialog.h"
@@ -26,22 +27,29 @@
 #include <QApplication>
 #include <QByteArray>
 #include <QComboBox>
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProgressBar>
 #include <QProgressDialog>
 #include <QDateTime>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
@@ -141,6 +149,11 @@ void MainWindow::buildMenuBar_()
     auto* file = mb->addMenu(tr("&File"));
     m_actImport = file->addAction(tr("&Import from DVD Profiler…"),
                                   this, &MainWindow::showImportDialog_);
+    file->addSeparator();
+    m_actBackup = file->addAction(tr("Create &Backup…"),
+                                  this, &MainWindow::showBackupDialog_);
+    m_actRestore = file->addAction(tr("&Restore Backup…"),
+                                   this, &MainWindow::showRestoreFileDialog_);
     file->addSeparator();
     m_actQuit = file->addAction(tr("&Quit"), qApp, &QApplication::quit);
     setStandardShortcut(m_actQuit, QKeySequence::Quit);
@@ -609,6 +622,31 @@ void MainWindow::connectController_()
             this, &MainWindow::onTmdbStateChanged_);
     connect(m_controller, &LibraryController::bulkMatchStateChanged,
             this, &MainWindow::onBulkMatchStateChanged_);
+    connect(m_controller, &LibraryController::backupStateChanged,
+            this, &MainWindow::onBackupStateChanged_);
+    connect(m_controller, &LibraryController::backupFinished,
+            this, &MainWindow::onBackupFinished_);
+    connect(m_controller, &LibraryController::restoreReady,
+            this, &MainWindow::onRestoreReady_);
+    connect(m_controller, &LibraryController::restoreFailed, this, [this](const QString& error) {
+        QMessageBox::warning(this, tr("Restore Backup"), error);
+    });
+    connect(m_controller, &LibraryController::libraryAboutToReload, this,
+            [this](const QStringList& writtenCovers) {
+        // These files did not exist a moment ago, but their paths may still be
+        // cached: as missing, or with an image deleted earlier.
+        for (const QString& path : writtenCovers) CoverCache::bump(path);
+        const QSignalBlocker blocker(m_searchField);   // all titles are shown now
+        m_searchField->clear();
+    });
+    connect(m_controller, &LibraryController::restoreFinished, this,
+            [this](int titles, const QString& safetyBackupPath) {
+        QString text = tr("The backup was restored. Titles in your library: %1").arg(QLocale().toString(titles));
+        if (!safetyBackupPath.isEmpty())
+            text += QStringLiteral("\n\n") + tr("The previous library was saved to:\n%1")
+                                                 .arg(QDir::toNativeSeparators(safetyBackupPath));
+        QMessageBox::information(this, tr("Restore Backup"), text);
+    });
     connect(m_controller, &LibraryController::coverUpdated, this,
             [this](const QString& path) {
         // The poster file changed in place: bump its cache generation, then
@@ -858,6 +896,123 @@ void MainWindow::showImportDialog_()
                "DVD Profiler XML export (*.xml)"));
     if (file.isEmpty()) return;
     m_controller->beginImport(file, m_settings->imagesDirectory());
+}
+
+// ---------------------------------------------------------------------------
+// Backup and restore
+// ---------------------------------------------------------------------------
+QString MainWindow::backupDirectory_() const
+{
+    const QString last = m_settings->backupDirectory();
+    if (!last.isEmpty() && QDir(last).exists()) return last;
+    return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+}
+
+void MainWindow::showBackupDialog_()
+{
+    if (!m_controller->libraryOpen()) return;
+    const QString name = QStringLiteral("xyz-profiler-%1.xyzbak")
+                             .arg(QDate::currentDate().toString(Qt::ISODate));
+    // Not getSaveFileName(): only the default suffix makes the dialog ask about
+    // the file that will really be written.
+    QFileDialog dlg(this, tr("Create Backup"), backupDirectory_(),
+                    tr("XYZ-Profiler backup (*.xyzbak)"));
+    dlg.setAcceptMode(QFileDialog::AcceptSave);
+    dlg.setDefaultSuffix(QStringLiteral("xyzbak"));
+    dlg.selectFile(name);
+    if (dlg.exec() != QDialog::Accepted || dlg.selectedFiles().isEmpty()) return;
+
+    const QString file = dlg.selectedFiles().constFirst();
+    m_settings->setBackupDirectory(QFileInfo(file).absolutePath());
+    m_controller->beginBackup(file);
+}
+
+void MainWindow::showRestoreFileDialog_()
+{
+    if (!m_controller->libraryOpen()) return;
+    const QString file = QFileDialog::getOpenFileName(
+        this, tr("Restore Backup"), backupDirectory_(),
+        tr("XYZ-Profiler backup (*.xyzbak);;All files (*)"));
+    if (file.isEmpty()) return;
+    m_restoreFileName = QFileInfo(file).fileName();
+    m_controller->beginRestore(file);
+}
+
+void MainWindow::onBackupStateChanged_()
+{
+    const auto task = m_controller->backupTask();
+    if (task == LibraryController::BackupTask::None) {
+        if (m_backupProgressDlg) {
+            // close() counts as a click on Cancel, hence disconnect().
+            m_backupProgressDlg->disconnect(m_controller);
+            m_backupProgressDlg->close();
+            m_backupProgressDlg->deleteLater();
+            m_backupProgressDlg = nullptr;
+            m_backupProgressBar = nullptr;
+        }
+        return;
+    }
+    if (!m_backupProgressDlg) {
+        m_backupProgressDlg = new QProgressDialog(this);
+        m_backupProgressDlg->setWindowTitle(task == LibraryController::BackupTask::Create
+                                                ? tr("Create Backup") : tr("Restore Backup"));
+        // The calendar window can change titles too, so block everything.
+        m_backupProgressDlg->setWindowModality(Qt::ApplicationModal);
+        m_backupProgressDlg->setMinimumDuration(0);
+        m_backupProgressDlg->setMinimumWidth(380);
+        m_backupProgressDlg->setAutoClose(false);
+        m_backupProgressDlg->setAutoReset(false);
+        m_backupProgressBar = new QProgressBar;
+        m_backupProgressDlg->setBar(m_backupProgressBar);   // takes ownership
+        m_backupProgressBar->setRange(0, 1000);
+        if (task == LibraryController::BackupTask::Restore) {
+            m_backupProgressDlg->setCancelButton(nullptr);
+        } else {
+            connect(m_backupProgressDlg, &QProgressDialog::canceled,
+                    m_controller, &LibraryController::cancelBackupTask);
+        }
+    }
+    if (m_backupProgressDlg->wasCanceled()) return;   // stopping; do not show it again
+    if (!m_controller->backupStage().isEmpty())
+        m_backupProgressDlg->setLabelText(m_controller->backupStage());
+    // The bar directly, never QProgressDialog::setValue(): that one processes
+    // events, so the result's message box would open, and this dialog go away,
+    // inside the call.
+    m_backupProgressBar->setValue(m_controller->backupProgress());
+    m_backupProgressDlg->show();
+}
+
+void MainWindow::onBackupFinished_(const LibraryBackup::Result& result)
+{
+    if (!result.errorString.isEmpty()) {
+        QMessageBox::warning(this, tr("Create Backup"), result.errorString);
+        return;
+    }
+    const QLocale locale;
+    QMessageBox box(QMessageBox::Information, tr("Create Backup"),
+                    tr("The backup is complete.") + QStringLiteral("\n\n")
+                        + tr("%1 titles, %2 covers, %3")
+                              .arg(locale.toString(result.titles), locale.toString(result.covers),
+                                   locale.formattedDataSize(result.bytes))
+                        + QStringLiteral("\n") + QDir::toNativeSeparators(result.path),
+                    QMessageBox::Ok, this);
+    box.setTextFormat(Qt::PlainText);
+    if (!result.missingCovers.isEmpty()) {
+        box.setInformativeText(tr("Cover files that could not be found and are not in the backup: %1")
+                                   .arg(locale.toString(result.missingCovers.size())));
+        box.setDetailedText(result.missingCovers.join(u'\n'));
+    }
+    box.exec();
+}
+
+void MainWindow::onRestoreReady_()
+{
+    RestoreDialog dlg(m_restoreFileName, m_controller->restoreManifest(),
+                      m_controller->libraryTitleCount(), this);
+    if (dlg.exec() == QDialog::Accepted)
+        m_controller->commitRestore();
+    else
+        m_controller->cancelRestore();
 }
 
 void MainWindow::showAddTitleDialog_()
@@ -1114,11 +1269,18 @@ void MainWindow::showCalendarWindow_()
 
 void MainWindow::showAbout_()
 {
-    QMessageBox::about(this, tr("About XYZ Profiler"),
+    QMessageBox box(QMessageBox::NoIcon, tr("About XYZ Profiler"),
         tr("<h3>XYZ Profiler</h3>"
            "<p>A modern desktop manager for your DVD / Blu-ray / UHD "
            "collection — a slimmed-down successor to DVD Profiler 4.</p>"
-           "<p>Built with Qt 6 Widgets.</p>"));
+           "<p>Built with Qt 6 Widgets.</p>"),
+        QMessageBox::Ok, this);
+    box.setIconPixmap(windowIcon().pixmap(64, 64));
+    // The licence of zstd wants its text to come with the program.
+    box.setInformativeText(tr("Backups are compressed with Zstandard, © Meta Platforms, Inc."));
+    QFile licence(QStringLiteral(":/licenses/zstd.txt"));
+    if (licence.open(QIODevice::ReadOnly)) box.setDetailedText(QString::fromUtf8(licence.readAll()));
+    box.exec();
 }
 
 } // namespace xyz

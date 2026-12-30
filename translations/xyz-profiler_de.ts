@@ -4,7 +4,7 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/controllers/LibraryController.cpp" line="+58"/>
+        <location filename="../src/controllers/LibraryController.cpp" line="+59"/>
         <source>Cover file does not exist: %1</source>
         <translation>Cover-Datei existiert nicht: %1</translation>
     </message>
@@ -14,13 +14,13 @@
         <translation>Cover konnte nicht nach %1 kopiert werden</translation>
     </message>
     <message>
-        <location line="+242"/>
-        <location line="+533"/>
+        <location line="+250"/>
+        <location line="+684"/>
         <source>DB open failed: %1</source>
         <translation>DB-Öffnen fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location line="-527"/>
+        <location line="-678"/>
         <source>Migration failed: %1</source>
         <translation>Migration fehlgeschlagen: %1</translation>
     </message>
@@ -30,7 +30,7 @@
         <translation>Schreibe %1 Filme in die Datenbank …</translation>
     </message>
     <message>
-        <location line="+531"/>
+        <location line="+682"/>
         <source>BEGIN failed: %1</source>
         <translation>BEGIN fehlgeschlagen: %1</translation>
     </message>
@@ -1122,9 +1122,58 @@
     </message>
 </context>
 <context>
+    <name>xyz::LibraryBackup</name>
+    <message>
+        <location filename="../src/backup/LibraryBackup.cpp" line="+224"/>
+        <source>There is no library to back up.</source>
+        <translation>Es gibt keine Bibliothek zum Sichern.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Preparing the backup…</source>
+        <translation>Backup wird vorbereitet…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Cannot create a temporary folder: %1</source>
+        <translation>Temporärer Ordner kann nicht angelegt werden: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The library could not be read: %1</source>
+        <translation>Die Bibliothek konnte nicht gelesen werden: %1</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 kann nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Writing the backup…</source>
+        <translation>Backup wird geschrieben…</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <location line="+5"/>
+        <source>The backup could not be written: %1</source>
+        <translation>Das Backup konnte nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Checking the backup…</source>
+        <translation>Backup wird geprüft…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The backup was written, but reading it back failed (%1). Do not rely on this file: %2</source>
+        <translation>Das Backup wurde geschrieben, ließ sich danach aber nicht fehlerfrei lesen (%1). Verlass dich nicht auf diese Datei: %2</translation>
+    </message>
+</context>
+<context>
     <name>xyz::LibraryController</name>
     <message>
-        <location filename="../src/controllers/LibraryController.cpp" line="-720"/>
+        <location filename="../src/controllers/LibraryController.cpp" line="-872"/>
         <source>Failed to open %1: %2</source>
         <translation>Konnte %1 nicht öffnen: %2</translation>
     </message>
@@ -1140,26 +1189,27 @@
     </message>
     <message>
         <location line="+41"/>
-        <location line="+74"/>
+        <location line="+75"/>
         <source>Import already running</source>
         <translation>Import läuft bereits</translation>
     </message>
     <message>
-        <location line="-73"/>
-        <location line="+75"/>
-        <location line="+290"/>
+        <location line="-74"/>
+        <location line="+76"/>
+        <location line="+113"/>
+        <location line="+325"/>
         <location line="+30"/>
         <location line="+16"/>
         <location line="+12"/>
         <location line="+20"/>
         <location line="+16"/>
         <location line="+10"/>
-        <location line="+125"/>
+        <location line="+128"/>
         <source>No library open</source>
         <translation>Keine Bibliothek geöffnet</translation>
     </message>
     <message>
-        <location line="-557"/>
+        <location line="-708"/>
         <location line="+45"/>
         <location line="+79"/>
         <source>Import failed: %1</source>
@@ -1171,7 +1221,48 @@
         <translation>%1 Filme importiert</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+24"/>
+        <source>A backup is already being processed.</source>
+        <translation>Es wird bereits ein Backup verarbeitet.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Please wait until the running import or download is finished.</source>
+        <translation>Bitte warte, bis der laufende Import oder Download fertig ist.</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>Backup cancelled</source>
+        <translation>Backup abgebrochen</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Backup saved</source>
+        <translation>Backup gespeichert</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Backup failed</source>
+        <translation>Backup fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+30"/>
+        <source>Restore failed</source>
+        <translation>Wiederherstellen fehlgeschlagen</translation>
+    </message>
+    <message>
+        <location line="-18"/>
+        <source>Restore cancelled</source>
+        <translation>Wiederherstellen abgebrochen</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Restored %1 titles</source>
+        <translation>%1 Titel wiederhergestellt</translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Search &apos;%1&apos;: %2 hits</source>
         <translation>Suche „%1“: %2 Treffer</translation>
     </message>
@@ -1231,7 +1322,7 @@
         <translation>Coverbild gespeichert</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+155"/>
         <source>Linking %1 titles to TMDb…</source>
         <translation>Verknüpfe %1 Titel mit TMDb…</translation>
     </message>
@@ -1251,7 +1342,7 @@
         <translation>Poster geladen</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-370"/>
         <source>Failed to persist TMDb match: %1</source>
         <translation>TMDb-Zuordnung konnte nicht gespeichert werden: %1</translation>
     </message>
@@ -1286,7 +1377,7 @@
         <translation>Füge Titel von TMDb hinzu …</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+102"/>
         <source>Poster download failed: %1</source>
         <translation>Poster-Download fehlgeschlagen: %1</translation>
     </message>
@@ -1296,7 +1387,7 @@
         <translation>Poster kann nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <location line="-316"/>
+        <location line="-319"/>
         <source>TMDb: %1 candidates</source>
         <translation>TMDb: %1 Kandidaten</translation>
     </message>
@@ -1318,7 +1409,7 @@
         <translation>TMDb ist nicht konfiguriert (TMDB_API_KEY setzen)</translation>
     </message>
     <message>
-        <location line="-380"/>
+        <location line="-528"/>
         <source>Import cancelled</source>
         <translation>Import abgebrochen</translation>
     </message>
@@ -1340,14 +1431,113 @@
     </message>
 </context>
 <context>
+    <name>xyz::LibraryRestore</name>
+    <message>
+        <location filename="../src/backup/LibraryRestore.cpp" line="+136"/>
+        <source>The backup is damaged or incomplete (%1).</source>
+        <translation>Das Backup ist beschädigt oder unvollständig (%1).</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Cannot read %1: %2</source>
+        <translation>%1 kann nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+30"/>
+        <location line="+6"/>
+        <source>This is not an XYZ-Profiler backup.</source>
+        <translation>Das ist kein Backup von XYZ-Profiler.</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Cannot create a temporary folder: %1</source>
+        <translation>Temporärer Ordner kann nicht angelegt werden: %1</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>There is not enough free disk space to restore the backup.</source>
+        <translation>Zum Wiederherstellen ist nicht genug Speicherplatz frei.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>The backup was made with a newer version of XYZ-Profiler (%1). Update the program to restore it.</source>
+        <translation>Das Backup stammt von einer neueren Version von XYZ-Profiler (%1). Aktualisiere das Programm, um es wiederherzustellen.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Reading the backup…</source>
+        <translation>Backup wird gelesen…</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <location line="+3"/>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 kann nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>There is no backup to restore.</source>
+        <translation>Es gibt kein Backup zum Wiederherstellen.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Saving the current library…</source>
+        <translation>Jetzige Bibliothek wird gesichert…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+2"/>
+        <source>Replacing the library…</source>
+        <translation>Bibliothek wird ersetzt…</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <location line="+3"/>
+        <source>The library could not be opened: %1</source>
+        <translation>Die Bibliothek konnte nicht geöffnet werden: %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+27"/>
+        <source>Cannot create %1</source>
+        <translation>%1 kann nicht angelegt werden</translation>
+    </message>
+    <message>
+        <location line="-21"/>
+        <source>The current library could not be saved first, so nothing was changed. %1</source>
+        <translation>Die jetzige Bibliothek ließ sich vorher nicht sichern, deshalb wurde nichts geändert. %1</translation>
+    </message>
+    <message>
+        <location line="+40"/>
+        <source>Cannot write %1</source>
+        <translation>%1 kann nicht geschrieben werden</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>The library could not be replaced and is unchanged: %1</source>
+        <translation>Die Bibliothek konnte nicht ersetzt werden und ist unverändert: %1</translation>
+    </message>
+</context>
+<context>
     <name>xyz::MainWindow</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="+141"/>
+        <location filename="../src/ui/MainWindow.cpp" line="+149"/>
         <source>&amp;File</source>
         <translation>&amp;Datei</translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>Create &amp;Backup…</source>
+        <translation>&amp;Backup erstellen…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>&amp;Restore Backup…</source>
+        <translation>Backup &amp;wiederherstellen…</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>&amp;Quit</source>
         <translation>&amp;Beenden</translation>
     </message>
@@ -1482,7 +1672,22 @@
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location line="+385"/>
+        <location line="+320"/>
+        <location line="+16"/>
+        <location line="+286"/>
+        <location line="+24"/>
+        <source>Restore Backup</source>
+        <translation>Backup wiederherstellen</translation>
+    </message>
+    <message>
+        <location line="-312"/>
+        <source>The previous library was saved to:
+%1</source>
+        <translation>Die vorherige Bibliothek wurde hier gesichert:
+%1</translation>
+    </message>
+    <message>
+        <location line="+76"/>
         <source>%1 movies</source>
         <translation>%1 Filme</translation>
     </message>
@@ -1502,7 +1707,35 @@
         <translation>Importiere …</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+139"/>
+        <location line="+40"/>
+        <location line="+30"/>
+        <location line="+4"/>
+        <source>Create Backup</source>
+        <translation>Backup erstellen</translation>
+    </message>
+    <message>
+        <location line="-73"/>
+        <source>XYZ-Profiler backup (*.xyzbak)</source>
+        <translation>XYZ-Profiler-Backup (*.xyzbak)</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>XYZ-Profiler backup (*.xyzbak);;All files (*)</source>
+        <translation>XYZ-Profiler-Backup (*.xyzbak);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <source>The backup is complete.</source>
+        <translation>Das Backup ist fertig.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 titles, %2 covers, %3</source>
+        <translation>%1 Titel, %2 Cover, %3</translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Add a Title</source>
         <translation>Titel hinzufügen</translation>
     </message>
@@ -1517,17 +1750,27 @@
         <translation>TMDb ist nicht konfiguriert. Hinterlege zuerst deinen TMDb-API-Schlüssel in den Einstellungen.</translation>
     </message>
     <message>
-        <location line="-124"/>
+        <location line="+76"/>
+        <source>Backups are compressed with Zstandard, © Meta Platforms, Inc.</source>
+        <translation>Backups werden mit Zstandard komprimiert, © Meta Platforms, Inc.</translation>
+    </message>
+    <message>
+        <location line="-200"/>
         <source>Delete Title</source>
         <translation>Titel löschen</translation>
     </message>
     <message>
-        <location line="-783"/>
+        <location line="-930"/>
         <source>&amp;Import from DVD Profiler…</source>
         <translation>Aus DVD Profiler &amp;importieren …</translation>
     </message>
     <message>
-        <location line="+714"/>
+        <location line="+494"/>
+        <source>The backup was restored. Titles in your library: %1</source>
+        <translation>Das Backup wurde wiederhergestellt. Titel in deiner Bibliothek: %1</translation>
+    </message>
+    <message>
+        <location line="+250"/>
         <source>Import from DVD Profiler</source>
         <translation>Aus DVD Profiler importieren</translation>
     </message>
@@ -1537,7 +1780,12 @@
         <translation>DVD-Profiler-Dateien (*.dpb *.xml);;DVD-Profiler-Backup (*.dpb);;DVD-Profiler-XML-Export (*.xml)</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+106"/>
+        <source>Cover files that could not be found and are not in the backup: %1</source>
+        <translation>Coverdateien, die nicht gefunden wurden und im Backup fehlen: %1</translation>
+    </message>
+    <message>
+        <location line="+80"/>
         <source>Delete &quot;%1&quot; from your collection?
 This cannot be undone.</source>
         <translation>„%1“ aus deiner Sammlung löschen?
@@ -2107,6 +2355,69 @@ um die Details anzuzeigen.</translation>
         <location line="+1"/>
         <source>Extras</source>
         <translation>Extras</translation>
+    </message>
+</context>
+<context>
+    <name>xyz::RestoreDialog</name>
+    <message>
+        <location filename="../src/ui/RestoreDialog.cpp" line="+30"/>
+        <source>Restore Backup</source>
+        <translation>Backup wiederherstellen</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Replace your library with this backup?</source>
+        <translation>Bibliothek durch dieses Backup ersetzen?</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Created</source>
+        <translation>Erstellt</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>unknown</source>
+        <translation>unbekannt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Titles</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 in the backup, %2 in your library now</source>
+        <translation>%1 im Backup, %2 jetzt in der Bibliothek</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Covers</source>
+        <translation>Cover</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Afterwards your library is exactly as it was when the backup was made. Titles and changes added since then are gone.</source>
+        <translation>Danach ist deine Bibliothek genau so wie zum Zeitpunkt des Backups. Seitdem hinzugefügte Titel und Änderungen sind weg.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Your current library is saved first, to the &quot;backups&quot; folder next to it. Only the last three of these copies are kept.</source>
+        <translation>Deine jetzige Bibliothek wird vorher gesichert, im Ordner „backups“ daneben. Nur die letzten drei dieser Kopien bleiben erhalten.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
     </message>
 </context>
 <context>

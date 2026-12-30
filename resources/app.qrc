@@ -11,5 +11,6 @@
         <file>check@2x.png</file>
         <file>branch-closed.svg</file>
         <file>branch-open.svg</file>
+        <file alias="licenses/zstd.txt">../third_party/zstd/LICENSE</file>
     </qresource>
 </RCC>

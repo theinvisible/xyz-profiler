@@ -22,6 +22,8 @@ constexpr auto kKeyCalBasis      = "ui/calendar_basis";
 constexpr auto kKeyCalView       = "ui/calendar_view";
 constexpr auto kKeyStatusFilter  = "ui/collection_status_filter";
 
+constexpr auto kKeyBackupDir     = "library/backup_directory";
+
 constexpr auto kDefaultColumns = "title;year;runtime;format;ratingValue;directorName";
 
 QString settingsPath()
@@ -68,6 +70,7 @@ void SettingsController::load_()
                                          QStringLiteral("month")).toString();
     m_collectionStatusFilter = m_store->value(QLatin1String(kKeyStatusFilter),
                                               QStringLiteral("owned")).toString();
+    m_backupDirectory   = m_store->value(QLatin1String(kKeyBackupDir)).toString();
 }
 
 void SettingsController::write_(const QString& key, const QVariant& value)
@@ -178,6 +181,13 @@ void SettingsController::setCollectionStatusFilter(const QString& status)
     m_collectionStatusFilter = next;
     write_(QString::fromLatin1(kKeyStatusFilter), m_collectionStatusFilter);
     emit collectionStatusFilterChanged();
+}
+
+void SettingsController::setBackupDirectory(const QString& dir)
+{
+    if (m_backupDirectory == dir) return;
+    m_backupDirectory = dir;
+    write_(QString::fromLatin1(kKeyBackupDir), m_backupDirectory);
 }
 
 QString SettingsController::resolveTmdbApiKey(const SettingsController& settings)

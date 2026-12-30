@@ -1,5 +1,6 @@
 #include "LibraryController.h"
 
+#include "backup/LibraryRestore.h"
 #include "db/CoverFile.h"
 #include "db/Database.h"
 #include "db/ImportWriter.h"
@@ -99,6 +100,13 @@ LibraryController::LibraryController(QObject* parent)
             this, [this](int, int max) { m_bulkTotal = max; emit bulkMatchStateChanged(); });
     connect(&m_bulkWriteWatcher, &QFutureWatcher<ImportOutcome>::finished,
             this, &LibraryController::onBulkWriteFinished_);
+
+    connect(&m_backupWatcher, &QFutureWatcher<void>::progressTextChanged,
+            this, [this](const QString& stage) { m_backupStage = stage; });
+    connect(&m_backupWatcher, &QFutureWatcher<void>::progressValueChanged,
+            this, [this](int value) { m_backupProgress = value; emit backupStateChanged(); });
+    connect(&m_backupWatcher, &QFutureWatcher<void>::finished,
+            this, [this] { std::exchange(m_backupDone, {})(); });
 }
 
 LibraryController::~LibraryController() = default;
@@ -206,6 +214,7 @@ bool LibraryController::beginImport(const QString& path, const QString& imagesDi
 {
     if (m_importInProgress) { setStatus_(tr("Import already running")); return false; }
     if (!m_repo)            { setStatus_(tr("No library open"));        return false; }
+    if (m_backupTask != BackupTask::None) return false;
 
     m_previewActive = false;
     m_preview = {};
@@ -374,6 +383,154 @@ void LibraryController::onImportFinished_()
     refresh();
     for (const QString& path : outcome.replacedCovers) emit coverUpdated(path);
     emit importFinished(outcome.imported, {});
+}
+
+// ---------------------------------------------------------------------------
+// Backup and restore
+// ---------------------------------------------------------------------------
+
+const BackupManifest& LibraryController::restoreManifest() const
+{
+    static const BackupManifest none;
+    return m_restore ? m_restore->manifest() : none;
+}
+
+int LibraryController::libraryTitleCount() const
+{
+    return m_repo ? std::max(0, m_repo->count()) : 0;
+}
+
+QString LibraryController::backupBlocker_() const
+{
+    if (!m_repo) return tr("No library open");
+    if (m_backupTask != BackupTask::None) return tr("A backup is already being processed.");
+    if (m_importInProgress || m_previewActive || m_bulkInProgress || m_activeDownloads > 0
+        || !m_posterQueue.isEmpty() || m_addingTmdbId != 0)
+        return tr("Please wait until the running import or download is finished.");
+    return {};
+}
+
+void LibraryController::runBackupTask_(BackupTask task,
+                                       std::function<void(const BackupProgress&)> work,
+                                       std::function<void()> done)
+{
+    m_backupTask     = task;
+    m_backupStage.clear();
+    m_backupProgress = 0;
+    m_backupCancel   = std::make_shared<std::atomic<bool>>(false);
+    m_backupDone     = std::move(done);
+    emit backupStateChanged();
+
+    m_backupWatcher.setFuture(QtConcurrent::run(
+        [work = std::move(work), cancel = m_backupCancel](QPromise<void>& promise) {
+            promise.setProgressRange(0, 1000);
+            QString shown;
+            int     last = 0;
+            work([&](const QString& stage, double fraction) {
+                // A text only gets through together with a higher value.
+                int value = int(fraction * 1000);
+                if (stage != shown) value = std::max(value, last + 1);
+                if (value > last) {
+                    promise.setProgressValueAndText(value, stage);
+                    shown = stage;
+                    last  = value;
+                }
+                return !cancel->load();
+            });
+        }));
+}
+
+void LibraryController::endBackupTask_()
+{
+    m_backupTask = BackupTask::None;
+    m_backupStage.clear();
+    m_backupCancel.reset();
+    emit backupStateChanged();
+}
+
+void LibraryController::cancelBackupTask()
+{
+    if (m_backupCancel && m_backupTask != BackupTask::Restore) m_backupCancel->store(true);
+}
+
+void LibraryController::beginBackup(const QString& path)
+{
+    if (const QString reason = backupBlocker_(); !reason.isEmpty()) {
+        LibraryBackup::Result result;
+        result.errorString = reason;
+        emit backupFinished(result);
+        return;
+    }
+    auto result = std::make_shared<LibraryBackup::Result>();
+    runBackupTask_(BackupTask::Create,
+        [result, library = m_libraryPath, path](const BackupProgress& progress) {
+            *result = LibraryBackup::create(library, path, progress);
+        },
+        [this, result] {
+            endBackupTask_();
+            if (result->cancelled) {
+                setStatus_(tr("Backup cancelled"));
+                return;
+            }
+            setStatus_(result->errorString.isEmpty() ? tr("Backup saved") : tr("Backup failed"));
+            emit backupFinished(*result);
+        });
+}
+
+void LibraryController::beginRestore(const QString& path)
+{
+    if (const QString reason = backupBlocker_(); !reason.isEmpty()) {
+        emit restoreFailed(reason);
+        return;
+    }
+    m_restore = std::make_shared<LibraryRestore>(m_libraryPath);
+    runBackupTask_(BackupTask::Check,
+        [restore = m_restore, path](const BackupProgress& progress) { restore->prepare(path, progress); },
+        [this] {
+            endBackupTask_();
+            if (m_restore->cancelled()) {
+                cancelRestore();
+            } else if (const QString error = m_restore->errorString(); !error.isEmpty()) {
+                m_restore.reset();
+                setStatus_(tr("Restore failed"));
+                emit restoreFailed(error);
+            } else {
+                emit restoreReady();
+            }
+        });
+}
+
+void LibraryController::cancelRestore()
+{
+    if (!m_restore || m_backupTask != BackupTask::None) return;
+    m_restore.reset();
+    setStatus_(tr("Restore cancelled"));
+}
+
+void LibraryController::commitRestore()
+{
+    if (!m_restore) return;
+    if (const QString reason = backupBlocker_(); !reason.isEmpty()) {
+        m_restore.reset();
+        emit restoreFailed(reason);
+        return;
+    }
+    ++m_libraryGeneration;
+    runBackupTask_(BackupTask::Restore,
+        [restore = m_restore](const BackupProgress& progress) { restore->apply(progress); },
+        [this] {
+            const auto restore = std::exchange(m_restore, {});
+            endBackupTask_();
+            if (!restore->errorString().isEmpty()) {
+                setStatus_(tr("Restore failed"));
+                emit restoreFailed(restore->errorString());
+                return;
+            }
+            emit libraryAboutToReload(restore->writtenCovers());
+            refresh();
+            setStatus_(tr("Restored %1 titles").arg(restore->manifest().titles));
+            emit restoreFinished(restore->manifest().titles, restore->safetyBackupPath());
+        });
 }
 
 // ---------------------------------------------------------------------------
@@ -748,12 +905,15 @@ void LibraryController::downloadTmdbPoster_(const QString& movieId,
     const QUrl imageUrl(url);
     QNetworkRequest req(imageUrl);
     auto* reply = m_tmdb->network()->get(req);
+    ++m_activeDownloads;
     connect(reply, &QNetworkReply::finished, this,
-            [this, reply, movieId, savePath, onDone]()
+            [this, reply, movieId, savePath, onDone, generation = m_libraryGeneration]()
     {
         reply->deleteLater();
+        --m_activeDownloads;
         // Run the completion callback (poster-queue pump) on EVERY exit path.
         auto done = qScopeGuard([&] { if (onDone) onDone(); });
+        if (generation != m_libraryGeneration) return;
 
         if (reply->error() != QNetworkReply::NoError) {
             setStatus_(tr("Poster download failed: %1").arg(reply->errorString()));

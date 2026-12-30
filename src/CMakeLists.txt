@@ -88,6 +88,26 @@ target_include_directories(xyz_db
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+# --- Backup and restore (*.xyzbak) -----------------------------------------
+add_library(xyz_backup STATIC
+    backup/BackupFormat.h
+    backup/LibraryBackup.h
+    backup/LibraryBackup.cpp
+    backup/LibraryRestore.h
+    backup/LibraryRestore.cpp
+    backup/TarArchive.h
+    backup/TarArchive.cpp
+    backup/ZstdStream.h
+    backup/ZstdStream.cpp
+)
+target_link_libraries(xyz_backup
+    PUBLIC xyz_db Qt6::Core Qt6::Sql
+    PRIVATE xyz_zstd
+)
+target_include_directories(xyz_backup
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
 # --- Application (Qt Widgets) ---------------------------------------------
 qt_add_executable(xyz-profiler
     main.cpp
@@ -162,6 +182,8 @@ qt_add_executable(xyz-profiler
     ui/EditMovieDialog.cpp
     ui/ImportPreviewDialog.h
     ui/ImportPreviewDialog.cpp
+    ui/RestoreDialog.h
+    ui/RestoreDialog.cpp
     ui/LendDialog.h
     ui/LendDialog.cpp
     ui/SettingsDialog.h
@@ -188,6 +210,7 @@ target_link_libraries(xyz-profiler
         xyz_domain
         xyz_importers
         xyz_db
+        xyz_backup
         xyz_tmdb
         Qt6::Core
         Qt6::Concurrent

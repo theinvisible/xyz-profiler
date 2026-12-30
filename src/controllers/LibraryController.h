@@ -1,5 +1,6 @@
 #pragma once
 
+#include "backup/LibraryBackup.h"
 #include "domain/EmbeddedCover.h"
 #include "domain/Movie.h"
 #include "importers/ImportNote.h"
@@ -16,12 +17,14 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <atomic>
 #include <functional>
 #include <memory>
 
 namespace xyz {
 
 class Database;
+class LibraryRestore;
 class MovieRepository;
 class TmdbClient;
 
@@ -71,6 +74,16 @@ public:
     int         previewExistingCount() const;
     const QList<ImportNote>& previewNotes() const { return m_preview.notes; }
 
+    // ---- Backup state -------------------------------------------------------
+    enum class BackupTask { None, Create, Check, Restore };
+    BackupTask backupTask()     const { return m_backupTask; }
+    QString    backupStage()    const { return m_backupStage; }
+    int        backupProgress() const { return m_backupProgress; }   // 0 to 1000
+    // The checked backup, between restoreReady() and commitRestore()/cancelRestore().
+    const BackupManifest& restoreManifest() const;
+    // Titles in the library itself, whatever a search currently shows.
+    int        libraryTitleCount() const;
+
     // ---- TMDb state ---------------------------------------------------------
     bool    tmdbAvailable()   const { return m_tmdb != nullptr; }
     bool    tmdbSearching()   const { return m_tmdbSearching; }
@@ -86,6 +99,18 @@ public:
     bool commitImport();
     void cancelImport();
     bool importDvdProfilerXml(const QString& xmlPath, const QString& imagesDir = {});
+
+    // Writes the whole library with its covers into one file, on a worker
+    // thread. Ends with backupFinished().
+    void beginBackup(const QString& path);
+    // Unpacks and checks a backup without changing anything; ends with
+    // restoreReady() or restoreFailed(). commitRestore() then replaces the
+    // library, after saving the current one to <library>/backups/.
+    void beginRestore(const QString& path);
+    void commitRestore();
+    void cancelRestore();
+    // Stops beginBackup() or beginRestore(). commitRestore() cannot be stopped.
+    void cancelBackupTask();
 
     void refresh();
     void search(const QString& query);
@@ -144,6 +169,15 @@ signals:
     // reports how many links were written.
     void bulkMatchStateChanged();
     void bulkMatchFinished(int matched, const QString& errorString);
+    void backupStateChanged();
+    // Not emitted if the user cancelled.
+    void backupFinished(const LibraryBackup::Result& result);
+    void restoreReady();
+    void restoreFailed(const QString& errorString);
+    // Emitted before the models are reloaded. `writtenCovers` are files whose
+    // path may have been cached with other content, or as missing.
+    void libraryAboutToReload(const QStringList& writtenCovers);
+    void restoreFinished(int titles, const QString& safetyBackupPath);
     // A cover file on disk was replaced in place (same path, new bytes). The UI
     // uses this to invalidate its path-keyed pixmap caches before repainting.
     void coverUpdated(const QString& path);
@@ -172,6 +206,13 @@ private:
                              const std::function<void()>& onDone = {});
     void setMoviesOnBothModels_(QList<Movie> movies);
     static QList<Movie> groupByBoxSet_(QList<Movie> movies);
+
+    // Why a backup or restore cannot start now; empty if it can.
+    QString backupBlocker_() const;
+    // Runs `work` on a worker thread and `done` back on this one.
+    void runBackupTask_(BackupTask task, std::function<void(const BackupProgress&)> work,
+                        std::function<void()> done);
+    void endBackupTask_();
 
     void onBulkWriteFinished_();
     void pumpPosterQueue_();   // start downloads up to the in-flight cap
@@ -222,6 +263,19 @@ private:
     QFutureWatcher<ImportOutcome>   m_bulkWriteWatcher;   // reuses ImportOutcome
     QList<TmdbBulkMatch>            m_posterQueue;        // pending poster fetches
     int                             m_postersInFlight = 0;
+
+    // Every poster download, queued or not. A reply that belongs to a library
+    // which was replaced meanwhile is dropped, see m_libraryGeneration.
+    int                             m_activeDownloads = 0;
+    int                             m_libraryGeneration = 0;
+
+    BackupTask                         m_backupTask = BackupTask::None;
+    QString                            m_backupStage;
+    int                                m_backupProgress = 0;
+    std::shared_ptr<std::atomic<bool>> m_backupCancel;
+    std::function<void()>              m_backupDone;
+    QFutureWatcher<void>               m_backupWatcher;
+    std::shared_ptr<LibraryRestore>    m_restore;
 };
 
 } // namespace xyz

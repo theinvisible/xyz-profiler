@@ -29,17 +29,22 @@ bool Database::open(const QString& path)
         return false;
     }
 
-    QSqlQuery q(db);
     const QStringList pragmas = {
         QStringLiteral("PRAGMA foreign_keys = ON"),
         QStringLiteral("PRAGMA journal_mode = WAL"),
         QStringLiteral("PRAGMA synchronous  = NORMAL"),
     };
     for (const auto& sql : pragmas) {
-        if (!q.exec(sql)) {
-            m_errorString = QStringLiteral("Pragma failed (%1): %2")
-                                .arg(sql, q.lastError().text());
-            db.close();
+        bool ok = false;
+        {
+            // Gone before the connection is removed below.
+            QSqlQuery q(db);
+            ok = q.exec(sql);
+            if (!ok) m_errorString = QStringLiteral("Pragma failed (%1): %2")
+                                         .arg(sql, q.lastError().text());
+        }
+        if (!ok) {
+            db = QSqlDatabase();
             QSqlDatabase::removeDatabase(m_connectionName);
             return false;
         }
