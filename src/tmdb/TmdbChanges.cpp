@@ -26,13 +26,6 @@ QStringList comparable(QStringList values)
 
 TmdbFieldValues tmdbProposedValues(const TmdbMovieDetails& d)
 {
-    // Studio names may contain a comma ("Metro-Goldwyn-Mayer, Inc."), which the
-    // form's text field splits. Without doing the same here, such a title would
-    // be reported as changed forever.
-    const auto asInForm = [](const QStringList& values) {
-        return splitListText(joinListText(values));
-    };
-
     TmdbFieldValues v;
     v.title         = d.title.trimmed();
     v.originalTitle = d.originalTitle.trimmed();
@@ -40,8 +33,8 @@ TmdbFieldValues tmdbProposedValues(const TmdbMovieDetails& d)
     v.year          = d.releaseDate.left(4).toInt();
     v.runtime       = d.runtime;
     v.genres        = d.genres;
-    v.studios       = asInForm(d.productionCompanies);
-    v.countries     = asInForm(d.productionCountries);
+    v.studios       = d.productionCompanies;
+    v.countries     = d.productionCountries;
     v.overview      = d.overview.trimmed();
     v.posterPath    = d.posterPath;
     v.tmdbId        = d.id;

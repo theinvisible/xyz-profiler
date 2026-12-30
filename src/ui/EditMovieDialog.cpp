@@ -97,7 +97,8 @@ EditMovieDialog::EditMovieDialog(const Movie& movie, QWidget* parent)
 EditMovieDialog::EditMovieDialog(const Movie& movie, TmdbClient* tmdb, bool isNew,
                                  QWidget* parent)
     : QDialog(parent), m_movie(movie), m_tmdb(tmdb), m_isNew(isNew),
-      m_genres(movie.genres)
+      m_genres(movie.genres),
+      m_knownNames(movie.studios + movie.mediaCompanies + movie.countriesOfOrigin)
 {
     setWindowTitle(isNew ? tr("Add Movie") : tr("Edit Movie"));
     setModal(true);
@@ -636,6 +637,8 @@ void EditMovieDialog::onTmdbMovieFinished_(const TmdbMovieDetails& details,
             if (c.id == details.id) proposed.posterPath = c.posterPath;
     }
 
+    m_knownNames += proposed.studios + proposed.countries;
+
     const QList<TmdbChange> changes = tmdbChanges(currentTmdbValues_(), proposed);
     if (changes.isEmpty()) {
         if (m_tmdbStatus) m_tmdbStatus->setText(tr("Everything already matches TMDb."));
@@ -673,8 +676,8 @@ TmdbFieldValues EditMovieDialog::currentTmdbValues_() const
     v.year          = m_year->value();
     v.runtime       = m_runtime->value();
     v.genres        = m_genres;
-    v.studios       = splitListText(m_studios->text());
-    v.countries     = splitListText(m_countries->text());
+    v.studios       = splitListText(m_studios->text(), m_knownNames);
+    v.countries     = splitListText(m_countries->text(), m_knownNames);
     v.overview      = m_overview->toPlainText();
     v.posterPath    = m_tmdbPosterPath;
     v.tmdbId        = m_movie.tmdbId;
@@ -926,9 +929,9 @@ void EditMovieDialog::commit_()
     m_movie.rating.value  = m_ratingValue->text().trimmed();
     m_movie.rating.age    = m_ratingAge->value();
     m_movie.review.film   = m_rating->value();
-    m_movie.studios       = splitListText(m_studios->text());
-    m_movie.mediaCompanies = splitListText(m_mediaCompanies->text());
-    m_movie.countriesOfOrigin = splitListText(m_countries->text());
+    m_movie.studios       = splitListText(m_studios->text(), m_knownNames);
+    m_movie.mediaCompanies = splitListText(m_mediaCompanies->text(), m_knownNames);
+    m_movie.countriesOfOrigin = splitListText(m_countries->text(), m_knownNames);
     m_movie.locationId    = m_location->text().trimmed();
     m_movie.purchase.place = m_purchasePlace->text().trimmed();
     m_movie.genres        = m_genres;

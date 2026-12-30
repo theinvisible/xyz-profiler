@@ -77,6 +77,7 @@ private:
     TmdbClient* m_tmdb = nullptr;
     bool        m_isNew = false;
     QStringList m_genres;
+    QStringList m_knownNames;   // studios, companies, countries; see splitListText()
     QList<TmdbCandidate> m_tmdbCandidates;
     quint64     m_tmdbRequestId = 0;
     int         m_pendingTmdbId = 0;         // details are being loaded for this one

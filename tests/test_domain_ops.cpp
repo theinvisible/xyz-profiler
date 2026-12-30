@@ -3,6 +3,7 @@
 // mutations. All header-only and GUI-free, so QTEST_GUILESS_MAIN applies.
 
 #include "domain/CollectionMembership.h"
+#include "domain/ListText.h"
 #include "domain/LoanOps.h"
 #include "domain/MonetaryAmount.h"
 #include "domain/Movie.h"
@@ -27,6 +28,34 @@ class TestDomainOps : public QObject {
     Q_OBJECT
 
 private slots:
+    // --- ListText ---------------------------------------------------------
+    void splitListText_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QStringList>("expected");
+        const QString mgm = QStringLiteral("Metro-Goldwyn-Mayer, Inc.");
+        const QString warner = QStringLiteral("Warner");
+        QTest::newRow("empty") << QString() << QStringList{};
+        QTest::newRow("only separators") << QStringLiteral(" , ,, ") << QStringList{};
+        QTest::newRow("plain") << QStringLiteral(" Warner ,, Fox, warner") << QStringList{warner, QStringLiteral("Fox")};
+        QTest::newRow("known alone") << mgm << QStringList{mgm};
+        QTest::newRow("known first") << mgm + QStringLiteral(" , Warner") << QStringList{mgm, warner};
+        QTest::newRow("known last") << QStringLiteral("Warner,") + mgm << QStringList{warner, mgm};
+        QTest::newRow("longest wins") << mgm + QStringLiteral(", Ltd., Warner")
+                                      << QStringList{mgm + QStringLiteral(", Ltd."), warner};
+        QTest::newRow("only whole entries") << QStringLiteral("Metro-Goldwyn-Mayer, Inc.X")
+                                            << QStringList{QStringLiteral("Metro-Goldwyn-Mayer"), QStringLiteral("Inc.X")};
+        QTest::newRow("unknown") << QStringLiteral("Foo, Ltd.") << QStringList{QStringLiteral("Foo"), QStringLiteral("Ltd.")};
+    }
+    void splitListText()
+    {
+        QFETCH(QString, text);
+        QFETCH(QStringList, expected);
+        const QStringList known{QStringLiteral("Metro-Goldwyn-Mayer, Inc."),
+                                QStringLiteral("Metro-Goldwyn-Mayer, Inc., Ltd."), QStringLiteral("Fox")};
+        QCOMPARE(xyz::splitListText(text, known), expected);
+    }
+
     // --- CollectionMembership ---------------------------------------------
     void wishlistDetection_data();
     void wishlistDetection();

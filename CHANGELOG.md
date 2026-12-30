@@ -39,6 +39,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 - Applying TMDb data in the edit dialog no longer empties fields for which TMDb
   has no data, and no longer replaces the cover after a failed download of the
   details. If you picked your own cover before, the one chosen last is saved.
+- Studio, company and country names that contain a comma ("Metro-Goldwyn-Mayer,
+  Inc.") are no longer split in two when a title is saved in the edit dialog.
 - Enter in the TMDb search or the genre field of the edit dialog no longer saves
   and closes the dialog.
 

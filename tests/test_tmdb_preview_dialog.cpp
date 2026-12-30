@@ -65,6 +65,7 @@ private:
         for (auto* b : m_dialog->findChildren<QPushButton*>())
             if (b->text() == QLatin1String(text)) return b;
         qFatal("no button %s", text);
+        return nullptr;   // MSVC does not see that qFatal() never returns
     }
 
     std::unique_ptr<TmdbPreviewDialog> m_dialog;

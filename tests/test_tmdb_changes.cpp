@@ -46,13 +46,12 @@ private slots:
         QCOMPARE(changes.at(3).proposed, QStringLiteral("1999"));
     }
 
-    // Also covers the comma inside a studio name, which the form splits.
     void sameValuesAreNoChange()
     {
         const TmdbFieldValues v = tmdbProposedValues(details());
         QVERIFY(tmdbChanges(v, v).isEmpty());
         QCOMPARE(tmdbUnchangedFields({}).size(), 11);
-        QCOMPARE(v.studios.size(), 3);
+        QCOMPARE(v.studios.size(), 2);   // the comma in a name does not split it
     }
 
     void eachFieldIsReportedAlone_data()
