@@ -88,6 +88,7 @@ xyz-profiler/
 │       ├── TmdbMatchDialog.h/.cpp      TMDb candidate picker with poster thumbnails
 │       ├── BulkTmdbMatchDialog.h/.cpp  Batch TMDb match: one row per movie, live search, poster preview
 │       ├── AddTitleDialog.h/.cpp       "Add a title" — rich TMDb search/discover lookup + filters
+│       ├── CoverViewer.h/.cpp          Large cover on click; a Qt::Popup so it also works in MoviePopover
 │       ├── DiscsEditor.h/.cpp          Disc list + form (Discs tab of the edit dialog)
 │       ├── EditMovieDialog.h/.cpp      Add/edit a movie: tabbed form, TMDb prefill, cover image editing
 │       ├── ImportPreviewDialog.h/.cpp  Two-phase import confirmation
@@ -119,7 +120,8 @@ xyz-profiler/
     ├── test_import_writer.cpp              re-import keeps TMDb links / covers
     ├── test_movie_repository.cpp
     ├── test_calendar_buckets.cpp
-    ├── test_discs_editor.cpp              the one widget test (offscreen on Linux)
+    ├── test_cover_viewer.cpp              widget test (offscreen on Linux)
+    ├── test_discs_editor.cpp              widget test (offscreen on Linux)
     ├── test_domain_ops.cpp                 matchesStatus / displayAmount / LoanOps
     ├── test_collection_filter.cpp          CollectionFilterProxyModel over the list model
     └── data/
@@ -248,7 +250,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   axes (film / video / audio / extras, incl. three optional list columns),
   custom fields (shown *and* editable via a name/value table), purchase
   price + SRP, collection number, "counts as", wish priority, my links, and
-  a click-to-flip back cover in the detail header
+  the back cover in the detail header (link below the cover; a click on the
+  cover itself opens the large view)
 - **User settings** (`SettingsController` + INI): TMDb key, images dir,
   theme, view mode, table columns, sort state, calendar basis + view,
   collection status filter
@@ -265,8 +268,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-eight binaries (both importers, import writer, repository, calendar buckets,
-domain ops, collection filter, disc editor).
+nine binaries (both importers, import writer, repository, calendar buckets,
+domain ops, collection filter, disc editor, cover viewer).
 
 ## Roadmap
 

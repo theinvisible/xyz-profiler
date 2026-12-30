@@ -24,6 +24,9 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ### Changed
 
+- **Clicking a cover shows it large**, in the detail pane and in the edit dialog;
+  another click or Esc closes it. The link below the cover still switches between
+  front and back.
 - Importing again keeps your TMDb links and the covers saved in the library.
   Before, both were lost. The preview says how many titles will be replaced.
 

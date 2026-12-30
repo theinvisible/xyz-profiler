@@ -1,6 +1,7 @@
 #include "ui/EditMovieDialog.h"
 
 #include "tmdb/TmdbClient.h"
+#include "ui/CoverViewer.h"
 #include "ui/DiscsEditor.h"
 #include "ui/FlowLayout.h"
 #include "ui/IconFactory.h"
@@ -399,6 +400,8 @@ void EditMovieDialog::buildUi_()
     });
 
     coversTab->insertWidget(coversTab->count() - 1, coverBox);
+    for (QLabel* preview : {m_coverFrontPreview, m_coverBackPreview})
+        CoverViewer::attach(preview, [this, preview] { return m_fullCovers.value(preview); });
     updateCoverPreview_(m_coverFrontPreview, m_movie.coverFrontPath);
     updateCoverPreview_(m_coverBackPreview, m_movie.coverBackPath);
 
@@ -792,12 +795,16 @@ void EditMovieDialog::rebuildGenreChips_()
 
 void EditMovieDialog::updateCoverPreview_(QLabel* label, const QString& path)
 {
-    if (!label) return;
-    QPixmap placeholder(label->size());
-    placeholder.fill(QColor(70, 70, 70));
+    if (label) showCover_(label, QPixmap(path));
+}
 
-    QPixmap pix(path);
+void EditMovieDialog::showCover_(QLabel* label, const QPixmap& pix)
+{
+    m_fullCovers[label] = pix;
+    CoverViewer::setEnlargeable(label, !pix.isNull());
     if (pix.isNull()) {
+        QPixmap placeholder(label->size());
+        placeholder.fill(QColor(70, 70, 70));
         label->setPixmap(placeholder);
         return;
     }
@@ -810,19 +817,16 @@ void EditMovieDialog::loadTmdbPosterPreview_(const QString& posterPath)
     if (!m_tmdb || !m_tmdb->network() || posterPath.isEmpty() || !m_coverFrontPreview)
         return;
 
-    const QString url = m_tmdb->imageUrl(posterPath, QStringLiteral("w342"));
+    const QString url = m_tmdb->imageUrl(posterPath, QStringLiteral("w500"));
     if (url.isEmpty()) return;
 
-    QPointer<QLabel> guard(m_coverFrontPreview);
     auto* reply = m_tmdb->network()->get(QNetworkRequest(QUrl(url)));
-    connect(reply, &QNetworkReply::finished, this, [reply, guard]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         reply->deleteLater();
-        if (!guard || reply->error() != QNetworkReply::NoError) return;
+        if (reply->error() != QNetworkReply::NoError) return;
         QPixmap pix;
         pix.loadFromData(reply->readAll());
-        if (!pix.isNull())
-            guard->setPixmap(pix.scaled(guard->size(), Qt::KeepAspectRatio,
-                                        Qt::SmoothTransformation));
+        if (!pix.isNull()) showCover_(m_coverFrontPreview, pix);
     });
 }
 

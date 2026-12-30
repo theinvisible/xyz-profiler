@@ -334,6 +334,14 @@
     </message>
 </context>
 <context>
+    <name>xyz::CoverViewer</name>
+    <message>
+        <location filename="../src/ui/CoverViewer.cpp" line="+63"/>
+        <source>Click to enlarge</source>
+        <translation>Zum Vergrößern anklicken</translation>
+    </message>
+</context>
+<context>
     <name>xyz::DiscsEditor</name>
     <message>
         <location filename="../src/ui/DiscsEditor.cpp" line="+66"/>
@@ -356,7 +364,7 @@
         <translation>Nach unten</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+16"/>
         <source>Dual-layered</source>
         <translation>Zweischichtig</translation>
     </message>
@@ -366,7 +374,7 @@
         <translation>Beidseitig</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Content</source>
         <translation>Inhalt</translation>
     </message>
@@ -386,7 +394,7 @@
         <translation>Seite B ist zweischichtig</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>Content (side B)</source>
         <translation>Inhalt (Seite B)</translation>
     </message>
@@ -401,7 +409,7 @@
         <translation>Disk-ID (Seite B)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>Location</source>
         <translation>Standort</translation>
     </message>
@@ -419,7 +427,7 @@
 <context>
     <name>xyz::EditMovieDialog</name>
     <message>
-        <location filename="../src/ui/EditMovieDialog.cpp" line="+113"/>
+        <location filename="../src/ui/EditMovieDialog.cpp" line="+115"/>
         <source>Edit Movie</source>
         <translation>Film bearbeiten</translation>
     </message>
@@ -668,7 +676,7 @@
         <translation>Rückseite</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source>Genres</source>
         <translation>Genres</translation>
     </message>
@@ -786,7 +794,7 @@
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+78"/>
         <source>Select cover image</source>
         <translation>Coverbild auswählen</translation>
     </message>
@@ -1517,14 +1525,14 @@ Dies kann nicht rückgängig gemacht werden.</translation>
 <context>
     <name>xyz::MovieDetailWidget</name>
     <message>
-        <location filename="../src/ui/MovieDetailWidget.cpp" line="+253"/>
+        <location filename="../src/ui/MovieDetailWidget.cpp" line="+254"/>
         <source>Select a movie from the collection
 to see its details.</source>
         <translation>Wähle einen Film aus der Sammlung,
 um die Details anzuzeigen.</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+74"/>
         <location line="+362"/>
         <source>Show back</source>
         <translation>Rückseite zeigen</translation>
@@ -1783,7 +1791,7 @@ um die Details anzuzeigen.</translation>
         <translation>Ton</translation>
     </message>
     <message>
-        <location line="-743"/>
+        <location line="-745"/>
         <source>Lent out</source>
         <translation>Verliehen</translation>
     </message>
@@ -1798,7 +1806,7 @@ um die Details anzuzeigen.</translation>
         <translation>Gesehen</translation>
     </message>
     <message>
-        <location line="+740"/>
+        <location line="+742"/>
         <source>Subtitles</source>
         <translation>Untertitel</translation>
     </message>

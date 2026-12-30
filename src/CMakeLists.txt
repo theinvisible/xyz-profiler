@@ -114,6 +114,8 @@ qt_add_executable(xyz-profiler
     ui/CoverCache.h
     ui/CoverLoader.h
     ui/CoverLoader.cpp
+    ui/CoverViewer.h
+    ui/CoverViewer.cpp
     ui/FlowLayout.h
     ui/FlowLayout.cpp
     ui/MovieRowDelegate.h

@@ -4,7 +4,9 @@
 #include "tmdb/TmdbTypes.h"
 
 #include <QDialog>
+#include <QHash>
 #include <QList>
+#include <QPixmap>
 #include <QString>
 
 class QComboBox;
@@ -58,6 +60,7 @@ private:
     void addGenre_(const QString& genre);
     void rebuildGenreChips_();
     void updateCoverPreview_(QLabel* label, const QString& path);
+    void showCover_(QLabel* label, const QPixmap& pix);
     void loadTmdbPosterPreview_(const QString& posterPath);
     void pickCover_(bool front);
     void commit_();   // write widgets back into m_movie, then accept()
@@ -103,6 +106,7 @@ private:
     QSpinBox*       m_wishPriority = nullptr;
     QLabel*         m_coverFrontPreview = nullptr;
     QLabel*         m_coverBackPreview = nullptr;
+    QHash<const QLabel*, QPixmap> m_fullCovers;   // unscaled, for the large view
     QPushButton*    m_chooseFrontCover = nullptr;
     QPushButton*    m_chooseBackCover = nullptr;
     QPushButton*    m_clearFrontCover = nullptr;

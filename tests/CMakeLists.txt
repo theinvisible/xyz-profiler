@@ -42,7 +42,20 @@ xyz_add_test(test_domain_ops
     xyz_domain
 )
 
-# The one widget test. On Linux it sets the offscreen platform itself.
+# Widget tests. On Linux they set the offscreen platform themselves.
+xyz_add_test(test_cover_viewer
+    test_cover_viewer.cpp
+    xyz_domain
+    Qt6::Widgets
+)
+target_sources(test_cover_viewer PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/ui/CoverViewer.h
+    ${CMAKE_SOURCE_DIR}/src/ui/CoverViewer.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp)
+target_include_directories(test_cover_viewer PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/ui)
+
 xyz_add_test(test_discs_editor
     test_discs_editor.cpp
     xyz_domain

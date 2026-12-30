@@ -2,6 +2,7 @@
 
 #include "ui/CoverArt.h"
 #include "ui/CoverCache.h"
+#include "ui/CoverViewer.h"
 #include "ui/FlowLayout.h"
 #include "ui/IconFactory.h"
 #include "ui/Theme.h"
@@ -319,7 +320,9 @@ void MovieDetailWidget::buildHeader_(QVBoxLayout* contentLayout)
     m_cover = new QLabel;
     m_cover->setFixedSize(150, 225);
     m_cover->setAlignment(Qt::AlignCenter);
-    m_cover->installEventFilter(this);
+    CoverViewer::attach(m_cover, [this] {
+        return QPixmap(m_showingBack ? m_current.coverBackPath : m_current.coverFrontPath);
+    });
     coverColumn->addWidget(m_cover);
 
     m_coverFlip = captionLabel(tr("Show back"));
@@ -639,7 +642,7 @@ void MovieDetailWidget::populateTab_(int index)
 bool MovieDetailWidget::eventFilter(QObject* watched, QEvent* event)
 {
     if (event->type() == QEvent::MouseButtonRelease
-        && (watched == m_cover || watched == m_coverFlip)
+        && watched == m_coverFlip
         && m_hasMovie && !m_current.coverBackPath.isEmpty()) {
         m_showingBack = !m_showingBack;
         applyCover_();
@@ -676,13 +679,13 @@ void MovieDetailWidget::applyCover_()
             }
         }
     }
+    CoverViewer::setEnlargeable(m_cover, !cover.isNull());
     if (cover.isNull())
         cover = CoverArt::placeholder(m.title, m.productionYear, m.format,
                                       QSize(150, 225), true, dpr);
     m_cover->setPixmap(cover);
 
     m_coverFlip->setVisible(hasBack);
-    m_cover->setCursor(hasBack ? Qt::PointingHandCursor : Qt::ArrowCursor);
     if (hasBack) {
         m_coverFlip->setText(m_showingBack ? tr("Show front") : tr("Show back"));
         m_coverFlip->setStyleSheet(
