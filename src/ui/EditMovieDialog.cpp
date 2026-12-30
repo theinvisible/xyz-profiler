@@ -2,10 +2,13 @@
 
 #include "domain/ListText.h"
 #include "tmdb/TmdbClient.h"
+#include "ui/CoverArt.h"
 #include "ui/CoverViewer.h"
 #include "ui/DiscsEditor.h"
 #include "ui/FlowLayout.h"
+#include "ui/FormCard.h"
 #include "ui/IconFactory.h"
+#include "ui/StarRating.h"
 #include "ui/Theme.h"
 #include "ui/TmdbPreviewDialog.h"
 
@@ -15,7 +18,6 @@
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFont>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -30,8 +32,10 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QPixmap>
+#include <QScreen>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -49,11 +53,9 @@ namespace {
 // minimum date doubles as the unset state and shows specialValueText.
 const QDate kNoDate(1900, 1, 1);
 
-QLabel* fieldLabel(const QString& text)
+QIcon icon(const QString& name)
 {
-    auto* l = new QLabel(text);
-    l->setStyleSheet(QStringLiteral("color:%1;").arg(Theme::current().text2.name()));
-    return l;
+    return IconFactory::icon(name, Theme::current().text2, 16);
 }
 
 // One removable genre chip: pill label + "×" button, styled like the detail
@@ -102,7 +104,7 @@ EditMovieDialog::EditMovieDialog(const Movie& movie, TmdbClient* tmdb, bool isNe
 {
     setWindowTitle(isNew ? tr("Add Movie") : tr("Edit Movie"));
     setModal(true);
-    resize(760, 820);
+    resize(QSize(840, 860).boundedTo(this->screen()->availableGeometry().size() - QSize(40, 60)));
     if (m_tmdb) {
         m_tmdbRequestId = static_cast<quint64>(reinterpret_cast<quintptr>(this));
         connect(m_tmdb, &TmdbClient::searchForFinished,
@@ -127,79 +129,219 @@ void EditMovieDialog::keyPressEvent(QKeyEvent* event)
 
 void EditMovieDialog::buildUi_()
 {
+    setObjectName(QStringLiteral("editDialog"));   // see the style sheet
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(16, 16, 16, 12);
-    root->setSpacing(12);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+    root->addWidget(buildHeader_());
 
     auto* tabs = new QTabWidget(this);
-    const auto makeTab = [this, tabs](const QString& title) {
+    const auto makeTab = [tabs](const QString& title) {
         auto* scroll = new QScrollArea(tabs);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
 
         auto* body = new QWidget(scroll);
+        body->setObjectName(QStringLiteral("editBody"));
         auto* layout = new QVBoxLayout(body);
-        layout->setContentsMargins(4, 8, 4, 4);
-        layout->setSpacing(10);
-        layout->addStretch();
+        layout->setContentsMargins(16, 16, 16, 16);
+        layout->setSpacing(14);
 
         scroll->setWidget(body);
         tabs->addTab(scroll, title);
         return layout;
     };
 
-    auto* detailsTab = makeTab(tr("Details"));
-    auto* contentTab = makeTab(tr("Content"));
+    buildDetailsTab_(makeTab(tr("Details")));
+    buildContentTab_(makeTab(tr("Content")));
     auto* discsTab = makeTab(tr("Discs"));
-    auto* coversTab = makeTab(tr("Covers"));
-    auto* tmdbTab = makeTab(tr("TMDb"));
+    m_discs = new DiscsEditor(m_movie.discs);
+    discsTab->addWidget(m_discs);
+    discsTab->addStretch();
+    buildCoversTab_(makeTab(tr("Covers")));
+    buildTmdbUi_(makeTab(tr("TMDb")));
+    root->addWidget(tabs, 1);
 
-    buildTmdbUi_(tmdbTab);
+    auto* footer = new QFrame;
+    footer->setObjectName(QStringLiteral("editFooter"));
+    auto* footerLayout = new QHBoxLayout(footer);
+    footerLayout->setContentsMargins(16, 12, 16, 12);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
+    if (auto* save = buttons->button(QDialogButtonBox::Save))
+        save->setObjectName(QStringLiteral("primary"));
+    connect(buttons, &QDialogButtonBox::accepted, this, &EditMovieDialog::commit_);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    footerLayout->addWidget(buttons);
+    root->addWidget(footer);
 
-    // ---- Details -----------------------------------------------------------
-    auto* box  = new QWidget(this);
-    auto* grid = new QGridLayout(box);
-    grid->setContentsMargins(0, 0, 0, 0);
-    grid->setHorizontalSpacing(10);
-    grid->setVerticalSpacing(8);
+    // The wheel scrolls the form. Without this it would change whatever number
+    // or list happens to pass under the pointer.
+    const auto guardWheel = [this](QWidget* w) {
+        w->setFocusPolicy(Qt::StrongFocus);
+        w->installEventFilter(this);
+    };
+    for (auto* w : findChildren<QAbstractSpinBox*>()) guardWheel(w);
+    for (auto* w : findChildren<QComboBox*>()) guardWheel(w);
 
-    int r = 0;
-    m_title = new QLineEdit(m_movie.title);
-    grid->addWidget(fieldLabel(tr("Title")), r, 0);
-    grid->addWidget(m_title, r, 1, 1, 3);
-    ++r;
+    for (QLineEdit* e : {m_title, m_distTrait, m_ratingValue})
+        connect(e, &QLineEdit::textChanged, this, &EditMovieDialog::updateHeader_);
+    for (QSpinBox* e : {m_year, m_runtime, m_ratingAge})
+        connect(e, &QSpinBox::valueChanged, this, &EditMovieDialog::updateHeader_);
+    for (QComboBox* e : {m_format, m_status})
+        connect(e, &QComboBox::currentIndexChanged, this, &EditMovieDialog::updateHeader_);
+    updateHeader_();
+    // Not in the title of an existing entry: it would be selected as a whole,
+    // and the next key pressed would replace it.
+    if (m_isNew) m_title->setFocus();
+    else         tabs->tabBar()->setFocus();
+}
 
-    m_original = new QLineEdit(m_movie.originalTitle);
-    grid->addWidget(fieldLabel(tr("Original title")), r, 0);
-    grid->addWidget(m_original, r, 1, 1, 3);
-    ++r;
+bool EditMovieDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Wheel) {
+        const auto* w = qobject_cast<QWidget*>(watched);
+        if (w && !w->hasFocus()) {
+            event->ignore();     // goes on to the scroll area
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
+}
 
+// Cover, title and key facts, kept in step with the form on every tab.
+QWidget* EditMovieDialog::buildHeader_()
+{
+    auto* header = new QFrame;
+    header->setObjectName(QStringLiteral("editHeader"));
+    auto* row = new QHBoxLayout(header);
+    row->setContentsMargins(16, 14, 16, 10);
+    row->setSpacing(14);
+
+    m_headCover = new QLabel;
+    m_headCover->setFixedSize(60, 88);
+    m_headCover->setAlignment(Qt::AlignCenter);
+    CoverViewer::attach(m_headCover, [this] { return m_fullCovers.value(m_coverFrontPreview); });
+    row->addWidget(m_headCover);
+
+    auto* text = new QVBoxLayout;
+    text->setSpacing(8);
+    text->addStretch();
+    m_headTitle = new QLabel;
+    m_headTitle->setTextFormat(Qt::PlainText);
+    m_headTitle->setWordWrap(true);
+    QFont f = m_headTitle->font();
+    f.setPointSize(16);
+    f.setBold(true);
+    m_headTitle->setFont(f);
+    text->addWidget(m_headTitle);
+
+    auto* facts = new QHBoxLayout;
+    facts->setSpacing(8);
+    m_headFormat = new QLabel;
+    m_headAge    = new QLabel;
+    m_headStatus = new QLabel;
+    m_headFacts  = new QLabel;
+    m_headFacts->setTextFormat(Qt::PlainText);
+    m_headFacts->setObjectName(QStringLiteral("fieldLabel"));
+    QFont small = m_headFormat->font();
+    small.setBold(true);
+    small.setPointSizeF(small.pointSizeF() - 1);
+    for (QLabel* badge : {m_headFormat, m_headAge, m_headStatus}) {
+        badge->setTextFormat(Qt::PlainText);
+        badge->setFont(small);
+        facts->addWidget(badge);
+    }
+    facts->addWidget(m_headFacts, 1);
+    text->addLayout(facts);
+    text->addStretch();
+    row->addLayout(text, 1);
+    return header;
+}
+
+void EditMovieDialog::updateHeader_()
+{
+    const Palette& pal = Theme::current();
+    const auto setBadge = [](QLabel* badge, const QString& label, const QColor& fg,
+                             const QColor& bg, const QColor& border) {
+        badge->setVisible(!label.isEmpty());
+        badge->setText(label);
+        badge->setStyleSheet(QStringLiteral(
+            "QLabel{color:%1;background:%2;border:1px solid %3;border-radius:4px;padding:1px 6px;}")
+            .arg(fg.name(), bg.name(), border.name()));
+    };
+
+    const QString title = m_title->text().trimmed();
+    m_headTitle->setText(title.isEmpty() ? tr("Untitled") : title);
+    m_headTitle->setEnabled(!title.isEmpty());
+
+    const auto format = Theme::formatBadge(m_format->currentData().toString());
+    setBadge(m_headFormat, format.label, format.fg, pal.panel2, format.tinted ? format.fg : pal.borderStrong);
+
+    RatingInfo rating = m_movie.rating;
+    rating.system = m_ratingSystem->text().trimmed();
+    rating.value  = m_ratingValue->text().trimmed();
+    rating.age    = m_ratingAge->value();
+    const QColor age = Theme::ageColor(rating.age);
+    setBadge(m_headAge, ratingLabel(rating), Qt::white, age, age);
+
+    const bool owned = m_status->currentData().toString() == u"Owned";
+    setBadge(m_headStatus, owned ? QString() : m_status->currentText(),
+             pal.accentFg, pal.accent, pal.accent);
+
+    QStringList facts;
+    if (m_year->value() > 0) facts << QString::number(m_year->value());
+    if (const int min = m_runtime->value(); min >= 60)
+        facts << tr("%1 h %2 min").arg(min / 60).arg(min % 60);
+    else if (min > 0)
+        facts << tr("%1 min").arg(min);
+    if (const QString edition = m_distTrait->text().trimmed(); !edition.isEmpty()) facts << edition;
+    m_headFacts->setText(facts.join(QStringLiteral("  ·  ")));
+
+    // The generated placeholder shows the title's colours, so it follows too.
+    if (m_fullCovers.value(m_coverFrontPreview).isNull()) showHeaderCover_();
+}
+
+void EditMovieDialog::showHeaderCover_()
+{
+    const QPixmap cover = m_fullCovers.value(m_coverFrontPreview);
+    const qreal dpr = devicePixelRatioF();
+    CoverViewer::setEnlargeable(m_headCover, !cover.isNull());
+    if (cover.isNull()) {
+        m_headCover->setPixmap(CoverArt::placeholder(
+            m_title->text(), m_year->value(), m_format->currentData().toString(),
+            m_headCover->size(), false, dpr));
+        return;
+    }
+    QPixmap scaled = cover.scaled(m_headCover->size() * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    scaled.setDevicePixelRatio(dpr);
+    m_headCover->setPixmap(scaled);
+}
+
+void EditMovieDialog::buildDetailsTab_(QVBoxLayout* tab)
+{
+    const auto makeSpin = [](int max, int value, const QString& zeroText) {
+        auto* s = new QSpinBox;
+        s->setRange(0, max);
+        s->setSpecialValueText(zeroText);   // shown at 0
+        s->setValue(value);
+        return s;
+    };
+
+    // ---- Titles ------------------------------------------------------------
+    auto* titles = new FormCard(QStringLiteral("edit"), tr("Title and edition"));
+    m_title     = new QLineEdit(m_movie.title);
+    m_original  = new QLineEdit(m_movie.originalTitle);
     m_sortTitle = new QLineEdit(m_movie.sortTitle);
     m_sortTitle->setPlaceholderText(tr("Defaults to the title when empty"));
-    grid->addWidget(fieldLabel(tr("Sort title")), r, 0);
-    grid->addWidget(m_sortTitle, r, 1, 1, 3);
-    ++r;
-
     m_distTrait = new QLineEdit(m_movie.distTrait);
-    grid->addWidget(fieldLabel(tr("Edition")), r, 0);
-    grid->addWidget(m_distTrait, r, 1, 1, 3);
-    ++r;
+    titles->addField(tr("Title"), m_title, 4);
+    titles->addField(tr("Edition"), m_distTrait, 2);
+    titles->addField(tr("Original title"), m_original, 3);
+    titles->addField(tr("Sort title"), m_sortTitle, 3);
+    tab->addWidget(titles);
 
-    m_year = new QSpinBox;
-    m_year->setRange(0, 2100);
-    m_year->setSpecialValueText(tr("Unknown"));   // shown at 0
-    m_year->setValue(m_movie.productionYear);
-    m_runtime = new QSpinBox;
-    m_runtime->setRange(0, 600);
-    m_runtime->setSuffix(tr(" min"));
-    m_runtime->setSpecialValueText(tr("Unknown"));
-    m_runtime->setValue(m_movie.runningTimeMinutes);
-    grid->addWidget(fieldLabel(tr("Year")), r, 0);
-    grid->addWidget(m_year, r, 1);
-    grid->addWidget(fieldLabel(tr("Runtime")), r, 2);
-    grid->addWidget(m_runtime, r, 3);
-    ++r;
-
+    // ---- Movie -------------------------------------------------------------
+    auto* film = new FormCard(QStringLiteral("film"), tr("Movie"));
     m_format = new QComboBox;
     m_format->addItem(tr("DVD"),      QVariant(QStringLiteral("DVD")));
     m_format->addItem(tr("Blu-ray"),  QVariant(QStringLiteral("BluRay")));
@@ -215,47 +357,46 @@ void EditMovieDialog::buildUi_()
             m_format->setCurrentIndex(m_format->count() - 1);
         }
     }
-    m_rating = new QSpinBox;
-    m_rating->setRange(0, 10);
-    m_rating->setSpecialValueText(tr("Unrated"));
-    m_rating->setValue(m_movie.review.film);
-    grid->addWidget(fieldLabel(tr("Format")), r, 0);
-    grid->addWidget(m_format, r, 1);
-    grid->addWidget(fieldLabel(tr("My rating")), r, 2);
-    grid->addWidget(m_rating, r, 3);
-    ++r;
+    m_year    = makeSpin(2100, m_movie.productionYear, tr("Unknown"));
+    m_runtime = makeSpin(99999, m_movie.runningTimeMinutes, tr("Unknown"));   // box sets run long
+    m_runtime->setSuffix(tr(" min"));
+    m_studios        = new QLineEdit(joinListText(m_movie.studios));
+    m_mediaCompanies = new QLineEdit(joinListText(m_movie.mediaCompanies));
+    m_countries      = new QLineEdit(joinListText(m_movie.countriesOfOrigin));
+    film->addField(tr("Format"), m_format, 2);
+    film->addField(tr("Year"), m_year, 2);
+    film->addField(tr("Runtime"), m_runtime, 2);
+    film->addField(tr("Studios"), m_studios);
+    film->addField(tr("Media companies"), m_mediaCompanies, 3);
+    film->addField(tr("Countries"), m_countries, 3);
+    tab->addWidget(film);
 
+    // ---- Own ratings, on DP4's four axes -------------------------------------
+    auto* ratings = new FormCard(QStringLiteral("star"), tr("My rating"));
+    m_rating       = new StarRating(m_movie.review.film);
+    m_ratingVideo  = new StarRating(m_movie.review.video);
+    m_ratingAudio  = new StarRating(m_movie.review.audio);
+    m_ratingExtras = new StarRating(m_movie.review.extras);
+    ratings->addField(tr("Movie"), m_rating, 3);
+    ratings->addField(tr("Video"), m_ratingVideo, 3);
+    ratings->addField(tr("Audio"), m_ratingAudio, 3);
+    ratings->addField(tr("Extras"), m_ratingExtras, 3);
+    tab->addWidget(ratings);
+
+    // ---- Age rating ----------------------------------------------------------
+    auto* age = new FormCard(QStringLiteral("user"), tr("Age rating"));
     m_ratingSystem = new QLineEdit(m_movie.rating.system);
-    m_ratingValue = new QLineEdit(m_movie.rating.value);
-    m_ratingAge = new QSpinBox;
-    m_ratingAge->setRange(0, 99);
-    m_ratingAge->setSpecialValueText(tr("Unknown"));
-    m_ratingAge->setValue(m_movie.rating.age);
-    grid->addWidget(fieldLabel(tr("Rating system")), r, 0);
-    grid->addWidget(m_ratingSystem, r, 1);
-    grid->addWidget(fieldLabel(tr("Rating")), r, 2);
-    grid->addWidget(m_ratingValue, r, 3);
-    ++r;
+    m_ratingValue  = new QLineEdit(m_movie.rating.value);
+    m_ratingAge    = makeSpin(99, m_movie.rating.age, tr("Unknown"));
+    age->addField(tr("Rating system"), m_ratingSystem, 2);
+    age->addField(tr("Rating"), m_ratingValue, 2);
+    age->addField(tr("Minimum age"), m_ratingAge, 2);
+    tab->addWidget(age);
 
-    // The remaining three review axes DP4 ships next to the film rating.
-    const auto makeRatingSpin = [this](int value) {
-        auto* s = new QSpinBox;
-        s->setRange(0, 10);
-        s->setSpecialValueText(tr("Unrated"));
-        s->setValue(value);
-        return s;
-    };
-    m_ratingVideo  = makeRatingSpin(m_movie.review.video);
-    m_ratingAudio  = makeRatingSpin(m_movie.review.audio);
-    m_ratingExtras = makeRatingSpin(m_movie.review.extras);
-    grid->addWidget(fieldLabel(tr("Video rating")), r, 0);
-    grid->addWidget(m_ratingVideo, r, 1);
-    grid->addWidget(fieldLabel(tr("Audio rating")), r, 2);
-    grid->addWidget(m_ratingAudio, r, 3);
-    ++r;
-
-    // Collection status. DP4 keeps wishlist entries in the same collection
-    // file, so this is the only way to tell the two apart after an import.
+    // ---- Collection ----------------------------------------------------------
+    auto* collection = new FormCard(QStringLiteral("shelf"), tr("Collection"));
+    // DP4 keeps wishlist entries in the same collection file, so the status is
+    // the only way to tell the two apart after an import.
     m_status = new QComboBox;
     m_status->addItem(tr("Owned"),    QVariant(QStringLiteral("Owned")));
     m_status->addItem(tr("Wishlist"), QVariant(QStringLiteral("Wishlist")));
@@ -271,31 +412,21 @@ void EditMovieDialog::buildUi_()
             m_status->setCurrentIndex(m_status->count() - 1);
         }
     }
-    grid->addWidget(fieldLabel(tr("Extras rating")), r, 0);
-    grid->addWidget(m_ratingExtras, r, 1);
-    grid->addWidget(fieldLabel(tr("Collection")), r, 2);
-    grid->addWidget(m_status, r, 3);
-    ++r;
+    m_location         = new QLineEdit(m_movie.locationId);
+    m_collectionNumber = makeSpin(999999, m_movie.collectionNumber, tr("None"));
+    m_countAs          = makeSpin(999, m_movie.countAs, {});
+    m_countAs->setToolTip(tr("How many titles this entry counts as in the "
+                             "collection total"));
+    m_wishPriority     = makeSpin(99, m_movie.wishPriority, tr("None"));
+    collection->addField(tr("Status"), m_status, 2);
+    collection->addField(tr("Location"), m_location, 4);
+    collection->addField(tr("Collection no."), m_collectionNumber, 2);
+    collection->addField(tr("Counts as"), m_countAs, 2);
+    collection->addField(tr("Wish priority"), m_wishPriority, 2);
+    tab->addWidget(collection);
 
-    grid->addWidget(fieldLabel(tr("Minimum age")), r, 0);
-    grid->addWidget(m_ratingAge, r, 1);
-    ++r;
-
-    m_studios = new QLineEdit(joinListText(m_movie.studios));
-    m_mediaCompanies = new QLineEdit(joinListText(m_movie.mediaCompanies));
-    grid->addWidget(fieldLabel(tr("Studios")), r, 0);
-    grid->addWidget(m_studios, r, 1, 1, 3);
-    ++r;
-    grid->addWidget(fieldLabel(tr("Media companies")), r, 0);
-    grid->addWidget(m_mediaCompanies, r, 1, 1, 3);
-    ++r;
-
-    m_countries = new QLineEdit(joinListText(m_movie.countriesOfOrigin));
-    grid->addWidget(fieldLabel(tr("Countries")), r, 0);
-    grid->addWidget(m_countries, r, 1, 1, 3);
-    ++r;
-
-    m_location = new QLineEdit(m_movie.locationId);
+    // ---- Purchase ------------------------------------------------------------
+    auto* purchase = new FormCard(QStringLiteral("calendar"), tr("Purchase"));
     m_purchaseDate = new QDateEdit;
     m_purchaseDate->setCalendarPopup(true);
     m_purchaseDate->setDisplayFormat(QStringLiteral("dd.MM.yyyy"));
@@ -304,14 +435,6 @@ void EditMovieDialog::buildUi_()
     m_purchaseDate->setDate(m_movie.purchase.date.isValid()
                                 ? m_movie.purchase.date : kNoDate);
     m_purchasePlace = new QLineEdit(m_movie.purchase.place);
-    grid->addWidget(fieldLabel(tr("Location")), r, 0);
-    grid->addWidget(m_location, r, 1);
-    grid->addWidget(fieldLabel(tr("Purchased")), r, 2);
-    grid->addWidget(m_purchaseDate, r, 3);
-    ++r;
-    grid->addWidget(fieldLabel(tr("Purchase place")), r, 0);
-    grid->addWidget(m_purchasePlace, r, 1, 1, 3);
-    ++r;
 
     // Amount + currency in one cell. The value stays a string so DP4's
     // locale-dependent bodies ("14.99", "12,99") round-trip untouched.
@@ -328,60 +451,108 @@ void EditMovieDialog::buildUi_()
         (*currency)->setMaximumWidth(70);
         lay->addWidget(*value, 1);
         lay->addWidget(*currency);
+        host->setFocusProxy(*value);
         return host;
     };
+    purchase->addField(tr("Purchased"), m_purchaseDate, 2);
+    purchase->addField(tr("Purchase place"), m_purchasePlace, 4);
+    purchase->addField(tr("Price paid"),
+                       makeAmountEditor(m_movie.purchase.price, &m_purchasePrice, &m_purchaseCurrency), 3);
+    purchase->addField(tr("SRP"), makeAmountEditor(m_movie.srp, &m_srp, &m_srpCurrency), 3);
+    tab->addWidget(purchase);
+    tab->addStretch();
+}
 
-    auto* priceEditor = makeAmountEditor(m_movie.purchase.price,
-                                         &m_purchasePrice, &m_purchaseCurrency);
-    auto* srpEditor = makeAmountEditor(m_movie.srp, &m_srp, &m_srpCurrency);
-    grid->addWidget(fieldLabel(tr("Price paid")), r, 0);
-    grid->addWidget(priceEditor, r, 1);
-    grid->addWidget(fieldLabel(tr("SRP")), r, 2);
-    grid->addWidget(srpEditor, r, 3);
-    ++r;
+void EditMovieDialog::buildContentTab_(QVBoxLayout* tab)
+{
+    const auto addText = [tab](const QString& icon, const QString& title, const QString& text,
+                               int height) {
+        auto* card = new FormCard(icon, title);
+        auto* edit = new QPlainTextEdit(text);
+        edit->setFixedHeight(height);
+        edit->setTabChangesFocus(true);
+        card->body()->addWidget(edit);
+        tab->addWidget(card);
+        return edit;
+    };
 
-    // DP4 bookkeeping fields. Rarely touched, but they are imported and were
-    // previously unreachable, which reads as data loss to a migrating user.
-    m_collectionNumber = new QSpinBox;
-    m_collectionNumber->setRange(0, 999999);
-    m_collectionNumber->setSpecialValueText(tr("None"));
-    m_collectionNumber->setValue(m_movie.collectionNumber);
-    m_countAs = new QSpinBox;
-    m_countAs->setRange(0, 999);
-    m_countAs->setToolTip(tr("How many titles this entry counts as in the "
-                             "collection total"));
-    m_countAs->setValue(m_movie.countAs);
-    grid->addWidget(fieldLabel(tr("Collection no.")), r, 0);
-    grid->addWidget(m_collectionNumber, r, 1);
-    grid->addWidget(fieldLabel(tr("Counts as")), r, 2);
-    grid->addWidget(m_countAs, r, 3);
-    ++r;
+    // ---- Genres (chip editor) ---------------------------------------------
+    auto* genres = new FormCard(QStringLiteral("grid"), tr("Genres"));
+    m_genreHost = new QWidget;
+    m_genreFlow = new FlowLayout(m_genreHost, 0, 6, 6);
+    genres->body()->addWidget(m_genreHost);
+    m_genreInput = new QLineEdit;
+    m_genreInput->setPlaceholderText(tr("Add a genre and press Enter"));
+    connect(m_genreInput, &QLineEdit::returnPressed, this, [this] {
+        addGenre_(m_genreInput->text());
+        m_genreInput->clear();
+    });
+    genres->body()->addWidget(m_genreInput);
+    tab->addWidget(genres);
+    rebuildGenreChips_();
 
-    m_wishPriority = new QSpinBox;
-    m_wishPriority->setRange(0, 99);
-    m_wishPriority->setSpecialValueText(tr("None"));
-    m_wishPriority->setValue(m_movie.wishPriority);
-    grid->addWidget(fieldLabel(tr("Wish priority")), r, 0);
-    grid->addWidget(m_wishPriority, r, 1);
-    ++r;
+    m_overview = addText(QStringLiteral("film"), tr("Overview"), m_movie.overview, 150);
+    m_notes    = addText(QStringLiteral("edit"), tr("Notes"), m_movie.notes, 90);
 
-    grid->setColumnStretch(1, 1);
-    grid->setColumnStretch(3, 1);
-    detailsTab->insertWidget(detailsTab->count() - 1, box);
+    // ---- Custom fields -----------------------------------------------------
+    // DP4 power users keep a lot in here (watched dates, shelf slots, lending
+    // notes). Order is positional in the DB, so the table's row order is the
+    // stored order.
+    auto* custom = new FormCard(QStringLiteral("list"), tr("Custom fields"));
+    m_customFields = new QTableWidget(0, 2);
+    m_customFields->setHorizontalHeaderLabels({tr("Name"), tr("Value")});
+    m_customFields->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_customFields->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_customFields->verticalHeader()->setVisible(false);
+    m_customFields->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_customFields->setFixedHeight(140);
+    for (const auto& field : m_movie.customFields) {
+        const int row = m_customFields->rowCount();
+        m_customFields->insertRow(row);
+        m_customFields->setItem(row, 0, new QTableWidgetItem(field.name));
+        m_customFields->setItem(row, 1, new QTableWidgetItem(field.value));
+    }
+    custom->body()->addWidget(m_customFields);
 
-    // ---- Cover images ------------------------------------------------------
-    auto* coverBox = new QWidget(this);
-    auto* coverLayout = new QHBoxLayout(coverBox);
-    coverLayout->setContentsMargins(0, 0, 0, 0);
-    coverLayout->setSpacing(16);
+    auto* buttons = new QHBoxLayout;
+    buttons->setSpacing(6);
+    auto* addField    = new QPushButton(icon(QStringLiteral("add")), tr("Add field"));
+    auto* removeField = new QPushButton(icon(QStringLiteral("trash")), tr("Remove field"));
+    connect(addField, &QPushButton::clicked, this, [this] {
+        const int row = m_customFields->rowCount();
+        m_customFields->insertRow(row);
+        m_customFields->setItem(row, 0, new QTableWidgetItem);
+        m_customFields->setItem(row, 1, new QTableWidgetItem);
+        m_customFields->editItem(m_customFields->item(row, 0));
+    });
+    connect(removeField, &QPushButton::clicked, this, [this] {
+        const int row = m_customFields->currentRow();
+        if (row >= 0) m_customFields->removeRow(row);
+    });
+    buttons->addWidget(addField);
+    buttons->addWidget(removeField);
+    buttons->addStretch();
+    custom->body()->addLayout(buttons);
+    tab->addWidget(custom);
 
+    // DP4's <MyLinks> is a free-text body of unclear shape, so it is edited
+    // and stored verbatim rather than parsed into structured link entries.
+    m_myLinks = addText(QStringLiteral("link"), tr("My links"), m_movie.myLinks, 70);
+    tab->addStretch();
+}
+
+void EditMovieDialog::buildCoversTab_(QVBoxLayout* tab)
+{
     m_coverFrontPreview = new QLabel;
     m_coverBackPreview = new QLabel;
-    coverLayout->addWidget(makeCoverPanel_(tr("Front cover"), m_coverFrontPreview,
-                                           &m_chooseFrontCover, &m_clearFrontCover));
-    coverLayout->addWidget(makeCoverPanel_(tr("Back cover"), m_coverBackPreview,
-                                           &m_chooseBackCover, &m_clearBackCover));
-    coverLayout->addStretch();
+    auto* row = new QHBoxLayout;
+    row->setSpacing(14);
+    row->addWidget(makeCoverPanel_(tr("Front cover"), m_coverFrontPreview,
+                                   &m_chooseFrontCover, &m_clearFrontCover));
+    row->addWidget(makeCoverPanel_(tr("Back cover"), m_coverBackPreview,
+                                   &m_chooseBackCover, &m_clearBackCover));
+    tab->addLayout(row);
+    tab->addStretch();
 
     connect(m_chooseFrontCover, &QPushButton::clicked, this,
             [this] { pickCover_(true); });
@@ -399,136 +570,44 @@ void EditMovieDialog::buildUi_()
         updateCoverPreview_(m_coverBackPreview, {});
     });
 
-    coversTab->insertWidget(coversTab->count() - 1, coverBox);
     for (QLabel* preview : {m_coverFrontPreview, m_coverBackPreview})
         CoverViewer::attach(preview, [this, preview] { return m_fullCovers.value(preview); });
     updateCoverPreview_(m_coverFrontPreview, m_movie.coverFrontPath);
     updateCoverPreview_(m_coverBackPreview, m_movie.coverBackPath);
-
-    // ---- Genres (chip editor) ---------------------------------------------
-    contentTab->insertWidget(contentTab->count() - 1, fieldLabel(tr("Genres")));
-    m_genreHost = new QWidget;
-    m_genreFlow = new FlowLayout(m_genreHost, 0, 6, 6);
-    contentTab->insertWidget(contentTab->count() - 1, m_genreHost);
-
-    m_genreInput = new QLineEdit;
-    m_genreInput->setPlaceholderText(tr("Add a genre and press Enter"));
-    connect(m_genreInput, &QLineEdit::returnPressed, this, [this] {
-        addGenre_(m_genreInput->text());
-        m_genreInput->clear();
-    });
-    contentTab->insertWidget(contentTab->count() - 1, m_genreInput);
-    rebuildGenreChips_();
-
-    // ---- Overview ----------------------------------------------------------
-    contentTab->insertWidget(contentTab->count() - 1, fieldLabel(tr("Overview")));
-    m_overview = new QPlainTextEdit(m_movie.overview);
-    m_overview->setMinimumHeight(80);
-    contentTab->insertWidget(contentTab->count() - 1, m_overview, 1);
-
-    // ---- Notes -------------------------------------------------------------
-    contentTab->insertWidget(contentTab->count() - 1, fieldLabel(tr("Notes")));
-    m_notes = new QPlainTextEdit(m_movie.notes);
-    m_notes->setMinimumHeight(70);
-    contentTab->insertWidget(contentTab->count() - 1, m_notes, 1);
-
-    // ---- Custom fields -----------------------------------------------------
-    // DP4 power users keep a lot in here (watched dates, shelf slots, lending
-    // notes). Order is positional in the DB, so the table's row order is the
-    // stored order.
-    contentTab->insertWidget(contentTab->count() - 1, fieldLabel(tr("Custom fields")));
-    m_customFields = new QTableWidget(0, 2);
-    m_customFields->setHorizontalHeaderLabels({tr("Name"), tr("Value")});
-    m_customFields->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_customFields->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    m_customFields->verticalHeader()->setVisible(false);
-    m_customFields->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_customFields->setMinimumHeight(110);
-    for (const auto& field : m_movie.customFields) {
-        const int row = m_customFields->rowCount();
-        m_customFields->insertRow(row);
-        m_customFields->setItem(row, 0, new QTableWidgetItem(field.name));
-        m_customFields->setItem(row, 1, new QTableWidgetItem(field.value));
-    }
-    contentTab->insertWidget(contentTab->count() - 1, m_customFields, 1);
-
-    {
-        auto* buttons = new QWidget;
-        auto* bl = new QHBoxLayout(buttons);
-        bl->setContentsMargins(0, 0, 0, 0);
-        bl->setSpacing(6);
-        auto* addField = new QPushButton(tr("Add field"));
-        auto* removeField = new QPushButton(tr("Remove field"));
-        connect(addField, &QPushButton::clicked, this, [this] {
-            const int row = m_customFields->rowCount();
-            m_customFields->insertRow(row);
-            m_customFields->setItem(row, 0, new QTableWidgetItem);
-            m_customFields->setItem(row, 1, new QTableWidgetItem);
-            m_customFields->editItem(m_customFields->item(row, 0));
-        });
-        connect(removeField, &QPushButton::clicked, this, [this] {
-            const int row = m_customFields->currentRow();
-            if (row >= 0) m_customFields->removeRow(row);
-        });
-        bl->addWidget(addField);
-        bl->addWidget(removeField);
-        bl->addStretch();
-        contentTab->insertWidget(contentTab->count() - 1, buttons);
-    }
-
-    // ---- My links ----------------------------------------------------------
-    // DP4's <MyLinks> is a free-text body of unclear shape, so it is edited
-    // and stored verbatim rather than parsed into structured link entries.
-    contentTab->insertWidget(contentTab->count() - 1, fieldLabel(tr("My links")));
-    m_myLinks = new QPlainTextEdit(m_movie.myLinks);
-    m_myLinks->setMinimumHeight(55);
-    contentTab->insertWidget(contentTab->count() - 1, m_myLinks, 1);
-
-    // ---- Discs -------------------------------------------------------------
-    m_discs = new DiscsEditor(m_movie.discs);
-    discsTab->insertWidget(discsTab->count() - 1, m_discs);
-
-    root->addWidget(tabs, 1);
-
-    // ---- Buttons -----------------------------------------------------------
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
-    if (auto* save = buttons->button(QDialogButtonBox::Save))
-        save->setObjectName(QStringLiteral("primary"));
-    connect(buttons, &QDialogButtonBox::accepted, this, &EditMovieDialog::commit_);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    root->addWidget(buttons);
 }
 
-void EditMovieDialog::buildTmdbUi_(QVBoxLayout* root)
+void EditMovieDialog::buildTmdbUi_(QVBoxLayout* tab)
 {
-    const auto insertIndex = [root] {
-        return root->count() > 0 ? root->count() - 1 : 0;
-    };
+    auto* card = new FormCard(QStringLiteral("search"), tr("Data from TMDb"));
+    QVBoxLayout* root = card->body();
 
     if (!m_tmdb || !m_tmdb->hasApiKey()) {
         auto* label = new QLabel(
             tr("TMDb is not configured. You can still enter and save the title manually."));
         label->setWordWrap(true);
         label->setEnabled(false);
-        root->insertWidget(insertIndex(), label);
+        root->addWidget(label);
+        tab->addWidget(card);
+        tab->addStretch();
         return;
     }
+    tab->addWidget(card, 1);
 
     auto* searchRow = new QHBoxLayout;
     searchRow->setSpacing(8);
     m_tmdbSearch = new QLineEdit(m_movie.title);
     m_tmdbSearch->setPlaceholderText(tr("Search TMDb by title"));
-    auto* searchBtn = new QPushButton(tr("Search"));
+    auto* searchBtn = new QPushButton(icon(QStringLiteral("search")), tr("Search"));
     connect(searchBtn, &QPushButton::clicked, this, &EditMovieDialog::runTmdbSearch_);
     connect(m_tmdbSearch, &QLineEdit::returnPressed, this, &EditMovieDialog::runTmdbSearch_);
     searchRow->addWidget(m_tmdbSearch, 1);
     searchRow->addWidget(searchBtn);
-    root->insertLayout(insertIndex(), searchRow);
+    root->addLayout(searchRow);
 
     m_tmdbStatus = new QLabel(tr("Search TMDb to prefill fields and link this title."));
     m_tmdbStatus->setWordWrap(true);
-    m_tmdbStatus->setEnabled(false);
-    root->insertWidget(insertIndex(), m_tmdbStatus);
+    m_tmdbStatus->setObjectName(QStringLiteral("fieldLabel"));
+    root->addWidget(m_tmdbStatus);
 
     m_tmdbResults = new QListWidget;
     m_tmdbResults->setMinimumHeight(260);
@@ -536,7 +615,7 @@ void EditMovieDialog::buildTmdbUi_(QVBoxLayout* root)
     m_tmdbResults->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     connect(m_tmdbResults, &QListWidget::currentItemChanged, this,
             &EditMovieDialog::updateTmdbButtons_);
-    root->insertWidget(insertIndex(), m_tmdbResults, 1);
+    root->addWidget(m_tmdbResults, 1);
 
     auto* actionRow = new QHBoxLayout;
     actionRow->setSpacing(8);
@@ -550,7 +629,7 @@ void EditMovieDialog::buildTmdbUi_(QVBoxLayout* root)
     m_tmdbApply = new QPushButton(tr("Apply selected TMDb data"));
     connect(m_tmdbApply, &QPushButton::clicked, this, [this] { requestTmdbDetails_(false); });
     actionRow->addWidget(m_tmdbApply);
-    root->insertLayout(insertIndex(), actionRow);
+    root->addLayout(actionRow);
     updateTmdbButtons_();
 }
 
@@ -798,34 +877,20 @@ QWidget* EditMovieDialog::makeCoverPanel_(const QString& title, QLabel* preview,
                                           QPushButton** chooseButton,
                                           QPushButton** clearButton)
 {
-    auto* panel = new QWidget(this);
-    panel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-    auto* layout = new QVBoxLayout(panel);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(8);
+    auto* panel = new FormCard(QStringLiteral("disc"), title);
 
-    auto* titleLabel = new QLabel(title, panel);
-    {
-        QFont f = titleLabel->font();
-        f.setBold(true);
-        titleLabel->setFont(f);
-    }
-    layout->addWidget(titleLabel);
-
-    preview->setFixedSize(180, 270);
+    preview->setObjectName(QStringLiteral("coverPreview"));
+    preview->setFixedSize(280, 380);
     preview->setAlignment(Qt::AlignCenter);
-    preview->setStyleSheet(QStringLiteral("border:1px solid %1;background:%2;")
-        .arg(Theme::current().border.name(), Theme::current().panel2.name()));
-    layout->addWidget(preview);
+    panel->body()->addWidget(preview, 0, Qt::AlignHCenter);
 
-    auto* choose = new QPushButton(tr("Choose image..."), panel);
-    auto* clear = new QPushButton(tr("Clear"), panel);
-    layout->addWidget(choose);
-    layout->addWidget(clear);
-    layout->addStretch();
-
-    if (chooseButton) *chooseButton = choose;
-    if (clearButton) *clearButton = clear;
+    *chooseButton = new QPushButton(icon(QStringLiteral("import")), tr("Choose image..."));
+    *clearButton  = new QPushButton(icon(QStringLiteral("trash")), tr("Clear"));
+    auto* buttons = new QHBoxLayout;
+    buttons->setSpacing(6);
+    buttons->addWidget(*chooseButton, 1);
+    buttons->addWidget(*clearButton);
+    panel->body()->addLayout(buttons);
     return panel;
 }
 
@@ -867,13 +932,14 @@ void EditMovieDialog::showCover_(QLabel* label, const QPixmap& pix)
     m_fullCovers[label] = pix;
     CoverViewer::setEnlargeable(label, !pix.isNull());
     if (pix.isNull()) {
-        QPixmap placeholder(label->size());
-        placeholder.fill(QColor(70, 70, 70));
-        label->setPixmap(placeholder);
-        return;
+        label->setText(tr("No cover"));
+    } else {
+        const qreal dpr = devicePixelRatioF();
+        QPixmap scaled = pix.scaled((label->size() - QSize(2, 2)) * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        scaled.setDevicePixelRatio(dpr);
+        label->setPixmap(scaled);
     }
-    label->setPixmap(pix.scaled(label->size(), Qt::KeepAspectRatio,
-                                Qt::SmoothTransformation));
+    if (label == m_coverFrontPreview) showHeaderCover_();
 }
 
 void EditMovieDialog::loadTmdbPosterPreview_(const QString& posterPath)

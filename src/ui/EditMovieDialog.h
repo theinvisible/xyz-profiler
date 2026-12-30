@@ -26,6 +26,7 @@ namespace xyz {
 
 class DiscsEditor;
 class FlowLayout;
+class StarRating;
 class TmdbClient;
 
 // Dialog for adding or editing a movie. Constructed from a full Movie copy, so
@@ -46,11 +47,18 @@ public:
     QString selectedBackCoverPath() const { return m_pendingBackCoverPath; }
 
 protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
     void buildUi_();
-    void buildTmdbUi_(QVBoxLayout* root);
+    QWidget* buildHeader_();
+    void updateHeader_();
+    void showHeaderCover_();
+    void buildDetailsTab_(QVBoxLayout* tab);
+    void buildContentTab_(QVBoxLayout* tab);
+    void buildCoversTab_(QVBoxLayout* tab);
+    void buildTmdbUi_(QVBoxLayout* tab);
     void runTmdbSearch_();
     void onTmdbSearchFinished_(quint64 requestId,
                                const QList<TmdbCandidate>& candidates,
@@ -86,6 +94,13 @@ private:
     QString     m_pendingFrontCoverPath;
     QString     m_pendingBackCoverPath;
 
+    QLabel*         m_headCover   = nullptr;
+    QLabel*         m_headTitle   = nullptr;
+    QLabel*         m_headFormat  = nullptr;
+    QLabel*         m_headAge     = nullptr;
+    QLabel*         m_headStatus  = nullptr;
+    QLabel*         m_headFacts   = nullptr;
+
     QLineEdit*      m_title       = nullptr;
     QLineEdit*      m_original    = nullptr;
     QLineEdit*      m_sortTitle   = nullptr;
@@ -97,10 +112,10 @@ private:
     QLineEdit*      m_ratingSystem = nullptr;
     QLineEdit*      m_ratingValue = nullptr;
     QSpinBox*       m_ratingAge   = nullptr;
-    QSpinBox*       m_rating      = nullptr;   // review.film
-    QSpinBox*       m_ratingVideo = nullptr;
-    QSpinBox*       m_ratingAudio = nullptr;
-    QSpinBox*       m_ratingExtras = nullptr;
+    StarRating*     m_rating      = nullptr;   // review.film
+    StarRating*     m_ratingVideo = nullptr;
+    StarRating*     m_ratingAudio = nullptr;
+    StarRating*     m_ratingExtras = nullptr;
     QLineEdit*      m_studios     = nullptr;
     QLineEdit*      m_countries   = nullptr;
     QLineEdit*      m_mediaCompanies = nullptr;

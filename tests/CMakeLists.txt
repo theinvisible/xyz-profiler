@@ -61,10 +61,32 @@ xyz_add_test(test_discs_editor
     xyz_domain
     Qt6::Widgets
 )
+target_link_libraries(test_discs_editor PRIVATE Qt6::Svg)
 target_sources(test_discs_editor PRIVATE
     ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.h
-    ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.cpp)
-target_include_directories(test_discs_editor PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    ${CMAKE_SOURCE_DIR}/src/ui/DiscsEditor.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/FormCard.h
+    ${CMAKE_SOURCE_DIR}/src/ui/FormCard.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/IconFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp)
+target_include_directories(test_discs_editor PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/ui)
+
+xyz_add_test(test_star_rating
+    test_star_rating.cpp
+    xyz_domain
+    Qt6::Widgets
+    Qt6::Svg
+)
+target_sources(test_star_rating PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/ui/StarRating.h
+    ${CMAKE_SOURCE_DIR}/src/ui/StarRating.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/IconFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp)
+target_include_directories(test_star_rating PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/ui)
 
 xyz_add_test(test_tmdb_changes
     test_tmdb_changes.cpp

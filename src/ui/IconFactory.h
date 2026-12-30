@@ -20,7 +20,7 @@ namespace IconFactory {
 
 // Known icon names: add, edit, trash, search, list, grid, sun, moon,
 // settings, star, disc, film, chevron, close, sort, shelf, user, check,
-// filter, refresh, play, import.
+// filter, refresh, play, import, link.
 QPixmap pixmap(const QString& name, const QColor& color,
                int size = 18, qreal stroke = 1.6, qreal dpr = 1.0);
 

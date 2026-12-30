@@ -1,5 +1,9 @@
 #include "DiscsEditor.h"
 
+#include "FormCard.h"
+#include "IconFactory.h"
+#include "Theme.h"
+
 #include <QCheckBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -55,16 +59,21 @@ void DiscsEditor::buildUi_()
 {
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(10);
+    root->setSpacing(14);
 
+    auto* listCard = new FormCard(QStringLiteral("disc"), tr("Discs"));
+    root->addWidget(listCard);
     m_list = new QListWidget;
     m_list->setFixedHeight(150);
-    root->addWidget(m_list);
+    listCard->body()->addWidget(m_list);
 
     auto* buttons = new QHBoxLayout;
     buttons->setSpacing(6);
-    auto* add = new QPushButton(tr("Add disc"));
-    m_remove = new QPushButton(tr("Remove disc"));
+    const auto icon = [](const char* name) {
+        return IconFactory::icon(QLatin1String(name), Theme::current().text2, 16);
+    };
+    auto* add = new QPushButton(icon("add"), tr("Add disc"));
+    m_remove = new QPushButton(icon("trash"), tr("Remove disc"));
     m_up     = new QPushButton(tr("Move up"));
     m_down   = new QPushButton(tr("Move down"));
     for (QPushButton* b : {add, m_remove, m_up, m_down}) {
@@ -72,11 +81,15 @@ void DiscsEditor::buildUi_()
         buttons->addWidget(b);
     }
     buttons->addStretch();
-    root->addLayout(buttons);
+    listCard->body()->addLayout(buttons);
 
+    auto* formCard = new FormCard(QStringLiteral("edit"), tr("Disc details"));
+    root->addWidget(formCard);
     m_form = new QWidget;
     m_rows = new QFormLayout(m_form);
-    m_rows->setContentsMargins(0, 6, 0, 0);
+    m_rows->setContentsMargins(0, 0, 0, 0);
+    m_rows->setHorizontalSpacing(14);
+    m_rows->setVerticalSpacing(10);
     m_rows->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
 
     m_descriptionA = new QLineEdit;
@@ -103,7 +116,10 @@ void DiscsEditor::buildUi_()
     m_slot     = new QLineEdit;
     m_rows->addRow(tr("Location"), m_location);
     m_rows->addRow(tr("Slot"), m_slot);
-    root->addWidget(m_form);
+    formCard->body()->addWidget(m_form);
+    for (int row = 0; row < m_rows->rowCount(); ++row)
+        if (auto* item = m_rows->itemAt(row, QFormLayout::LabelRole))
+            item->widget()->setObjectName(QStringLiteral("fieldLabel"));
 
     connect(m_list, &QListWidget::currentRowChanged, this, &DiscsEditor::showEntry_);
     connect(add, &QPushButton::clicked, this, &DiscsEditor::add_);

@@ -26,6 +26,10 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ### Changed
 
+- **New look for the edit dialog:** cover, title and key facts stay in view at the
+  top, related fields are grouped, ratings are set by clicking stars, and covers
+  are shown larger. The mouse wheel now scrolls the form and no longer changes a
+  number or list under the pointer.
 - **Clicking a cover shows it large**, in the detail pane and in the edit dialog;
   another click or Esc closes it. The link below the cover still switches between
   front and back.
@@ -41,6 +45,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
   details. If you picked your own cover before, the one chosen last is saved.
 - Studio, company and country names that contain a comma ("Metro-Goldwyn-Mayer,
   Inc.") are no longer split in two when a title is saved in the edit dialog.
+- Saving a title in the edit dialog no longer cuts its runtime to 600 minutes, which
+  affected long box sets.
 - Enter in the TMDb search or the genre field of the edit dialog no longer saves
   and closes the dialog.
 

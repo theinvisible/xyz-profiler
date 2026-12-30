@@ -92,6 +92,8 @@ xyz-profiler/
 │       ├── BulkTmdbMatchDialog.h/.cpp  Batch TMDb match: one row per movie, live search, poster preview
 │       ├── AddTitleDialog.h/.cpp       "Add a title" — rich TMDb search/discover lookup + filters
 │       ├── CoverViewer.h/.cpp          Large cover on click; a Qt::Popup so it also works in MoviePopover
+│       ├── FormCard.h/.cpp             Titled panel with a six-column field grid (edit dialog)
+│       ├── StarRating.h/.cpp           Clickable 0–10 rating as five stars with halves
 │       ├── DiscsEditor.h/.cpp          Disc list + form (Discs tab of the edit dialog)
 │       ├── EditMovieDialog.h/.cpp      Add/edit a movie: tabbed form, TMDb prefill, cover image editing
 │       ├── ImportPreviewDialog.h/.cpp  Two-phase import confirmation
@@ -126,6 +128,7 @@ xyz-profiler/
     ├── test_cover_viewer.cpp              widget test (offscreen on Linux)
     ├── test_tmdb_changes.cpp
     ├── test_tmdb_preview_dialog.cpp      widget test (offscreen on Linux)
+    ├── test_star_rating.cpp              widget test (offscreen on Linux)
     ├── test_discs_editor.cpp              widget test (offscreen on Linux)
     ├── test_domain_ops.cpp                 matchesStatus / displayAmount / LoanOps
     ├── test_collection_filter.cpp          CollectionFilterProxyModel over the list model
@@ -273,9 +276,9 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-eleven binaries (both importers, import writer, repository, calendar buckets,
-domain ops, collection filter, disc editor, cover viewer, TMDb
-changes and preview).
+twelve binaries (both importers, import writer, repository, calendar buckets,
+domain ops, collection filter, disc editor, cover viewer, star
+rating, TMDb changes and preview).
 
 ## Roadmap
 
@@ -458,6 +461,15 @@ Things that cost time to rediscover. When you touch one of these, start here.
   download afterwards only if the user ticked the box.
 - Box-set parents: `MainWindow::bulkMatchTargetIds_` expands a selected parent
   to include its child titles, so matching a set matches its discs too.
+
+### Look of the edit dialog
+
+- Styled in `DarkFusionStyle` under `QDialog#editDialog`, `QFrame#card`,
+  `QLabel#fieldLabel`. Once a style sheet touches `QAbstractSpinBox` or
+  `QComboBox::drop-down`, Qt no longer draws the arrows itself; they come from
+  `resources/chevron-*.png` (PNG, so no SVG image plugin is needed).
+- New spin boxes and combo boxes get the wheel guard in `buildUi_()` by
+  themselves, as it collects them with `findChildren()` after building the tabs.
 
 ### TMDb data in the edit dialog
 

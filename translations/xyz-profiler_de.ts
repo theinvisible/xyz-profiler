@@ -344,7 +344,12 @@
 <context>
     <name>xyz::DiscsEditor</name>
     <message>
-        <location filename="../src/ui/DiscsEditor.cpp" line="+66"/>
+        <location filename="../src/ui/DiscsEditor.cpp" line="+64"/>
+        <source>Discs</source>
+        <translation>Disks</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Add disc</source>
         <translation>Disk hinzufügen</translation>
     </message>
@@ -364,7 +369,12 @@
         <translation>Nach unten</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+8"/>
+        <source>Disc details</source>
+        <translation>Angaben zur Disk</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Dual-layered</source>
         <translation>Zweischichtig</translation>
     </message>
@@ -419,7 +429,7 @@
         <translation>Fach</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+70"/>
         <source>Disc %1</source>
         <translation>Disk %1</translation>
     </message>
@@ -427,7 +437,7 @@
 <context>
     <name>xyz::EditMovieDialog</name>
     <message>
-        <location filename="../src/ui/EditMovieDialog.cpp" line="+102"/>
+        <location filename="../src/ui/EditMovieDialog.cpp" line="+105"/>
         <source>Edit Movie</source>
         <translation>Film bearbeiten</translation>
     </message>
@@ -437,7 +447,7 @@
         <translation>Film hinzufügen</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
@@ -452,7 +462,7 @@
         <translation>Disks</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+4"/>
         <source>Covers</source>
         <translation>Cover</translation>
     </message>
@@ -462,54 +472,59 @@
         <translation>TMDb</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+169"/>
+        <source>Title and edition</source>
+        <translation>Titel und Edition</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+2"/>
         <source>Original title</source>
         <translation>Originaltitel</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-4"/>
         <source>Defaults to the title when empty</source>
         <translation>Verwendet den Titel, wenn leer</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Sort title</source>
         <translation>Sortiertitel</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-2"/>
         <source>Edition</source>
         <translation>Edition</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+5"/>
-        <location line="+37"/>
+        <location line="+22"/>
+        <location line="+1"/>
+        <location line="+29"/>
         <source>Unknown</source>
         <translation>Unbekannt</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-28"/>
         <source> min</source>
         <translation> Min.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Runtime</source>
         <translation>Laufzeit</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-22"/>
         <source>DVD</source>
         <translation>DVD</translation>
     </message>
@@ -524,43 +539,27 @@
         <translation>Ultra HD</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+24"/>
-        <source>Unrated</source>
-        <translation>Nicht bewertet</translation>
-    </message>
-    <message>
-        <location line="-22"/>
+        <location line="+18"/>
         <source>Format</source>
         <translation>Format</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+9"/>
         <source>My rating</source>
         <translation>Meine Wertung</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+16"/>
         <source>Rating system</source>
         <translation>Freigabesystem</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Rating</source>
         <translation>Freigabe</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <source>Video rating</source>
-        <translation>Bildbewertung</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Audio rating</source>
-        <translation>Tonbewertung</translation>
-    </message>
-    <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Owned</source>
         <translation>Besitz</translation>
     </message>
@@ -570,57 +569,52 @@
         <translation>Wunschliste</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Extras rating</source>
-        <translation>Extras-Bewertung</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="-5"/>
         <source>Collection</source>
         <translation>Sammlung</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-4"/>
         <source>Minimum age</source>
         <translation>Mindestalter</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-24"/>
         <source>Studios</source>
         <translation>Studios</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>Media companies</source>
         <translation>Vertriebe</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+1"/>
         <source>Countries</source>
         <translation>Länder</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+63"/>
         <source>Not set</source>
         <translation>Nicht gesetzt</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-12"/>
         <source>Location</source>
         <translation>Standort</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+35"/>
         <source>Purchased</source>
         <translation>Gekauft</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>Purchase place</source>
         <translation>Kaufort</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="-10"/>
         <source>Amount</source>
         <translation>Betrag</translation>
     </message>
@@ -630,7 +624,7 @@
         <translation>EUR</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>Price paid</source>
         <translation>Kaufpreis</translation>
     </message>
@@ -640,33 +634,33 @@
         <translation>UVP</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <location line="+15"/>
+        <location line="-45"/>
+        <location line="+4"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-2"/>
         <source>How many titles this entry counts as in the collection total</source>
         <translation>Wie viele Titel dieser Eintrag in der Sammlungssumme zählt</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Collection no.</source>
         <translation>Sammlungsnr.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Counts as</source>
         <translation>Zählt als</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
         <source>Wish priority</source>
         <translation>Wunschpriorität</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+125"/>
         <source>Front cover</source>
         <translation>Vorderseite</translation>
     </message>
@@ -676,12 +670,63 @@
         <translation>Rückseite</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="-72"/>
         <source>Genres</source>
         <translation>Genres</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-206"/>
+        <source>Untitled</source>
+        <translation>Ohne Titel</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <location line="+36"/>
+        <source>Movie</source>
+        <translation>Film</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Audio</source>
+        <translation>Ton</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Extras</source>
+        <translation>Extras</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Age rating</source>
+        <translation>Altersfreigabe</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Purchase</source>
+        <translation>Kauf</translation>
+    </message>
+    <message>
+        <location line="+56"/>
         <source>Add a genre and press Enter</source>
         <translation>Genre eingeben und Enter drücken</translation>
     </message>
@@ -691,12 +736,12 @@
         <translation>Beschreibung</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+1"/>
         <source>Notes</source>
         <translation>Notizen</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+6"/>
         <source>Custom fields</source>
         <translation>Eigene Felder</translation>
     </message>
@@ -711,7 +756,7 @@
         <translation>Wert</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+16"/>
         <source>Add field</source>
         <translation>Feld hinzufügen</translation>
     </message>
@@ -721,17 +766,22 @@
         <translation>Feld entfernen</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+20"/>
         <source>My links</source>
         <translation>Meine Links</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+41"/>
+        <source>Data from TMDb</source>
+        <translation>Daten von TMDb</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>TMDb is not configured. You can still enter and save the title manually.</source>
         <translation>TMDb ist nicht eingerichtet. Du kannst den Titel trotzdem manuell erfassen und speichern.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>Search TMDb by title</source>
         <translation>TMDb nach Titel durchsuchen</translation>
     </message>
@@ -777,7 +827,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>Select a match, then apply it.</source>
         <translation>Treffer auswählen und dann übernehmen.</translation>
     </message>
@@ -800,7 +850,7 @@
         </translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+40"/>
         <source>Choose image...</source>
         <translation>Bild wählen …</translation>
     </message>
@@ -810,7 +860,12 @@
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+47"/>
+        <source>No cover</source>
+        <translation>Kein Cover</translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>Select cover image</source>
         <translation>Coverbild auswählen</translation>
     </message>
@@ -2164,6 +2219,14 @@ um die Details anzuzeigen.</translation>
 Built with Qt 6 Widgets.</source>
         <translation>Ein moderner Manager für deine DVD-/Blu-ray-/UHD-Sammlung.
 Mit Qt 6 Widgets entwickelt.</translation>
+    </message>
+</context>
+<context>
+    <name>xyz::StarRating</name>
+    <message>
+        <location filename="../src/ui/StarRating.cpp" line="+51"/>
+        <source>Unrated</source>
+        <translation>Nicht bewertet</translation>
     </message>
 </context>
 <context>

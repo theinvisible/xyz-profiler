@@ -170,6 +170,36 @@ QStatusBar::item { border: none; }
 /* ---- Detail pane ---- */
 QWidget#detailPane, QWidget#detailInner { background: @panel@; }
 
+/* ---- Edit dialog: cards on the window colour, header and footer around them ---- */
+QDialog#editDialog QFrame#editHeader { background: @panel@; border: none; }
+QDialog#editDialog QFrame#editFooter { background: @panel@; border: none; border-top: 1px solid @border@; }
+QDialog#editDialog QTabWidget::tab-bar { left: 6px; }
+QDialog#editDialog QScrollArea, QWidget#editBody { background: @win@; }
+QFrame#card { background: @panel@; border: 1px solid @border@; border-radius: 10px; }
+QLabel#cardTitle { font-weight: 600; }
+QLabel#fieldLabel { color: @text2@; }
+QLabel#coverPreview { background: @inset@; border: 1px solid @border@; border-radius: 6px; color: @text3@; }
+
+QDialog#editDialog QAbstractSpinBox { background: @inset@; border: 1px solid @borderStrong@; border-radius: 6px; padding: 5px 22px 5px 8px; color: @text@; selection-background-color: @accent@; selection-color: @accentFg@; }
+QDialog#editDialog QAbstractSpinBox:focus { border-color: @accent@; }
+QDialog#editDialog QAbstractSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; width: 22px; border: none; background: transparent; margin: 3px 2px 0 0; }
+QDialog#editDialog QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; width: 22px; border: none; background: transparent; margin: 0 2px 3px 0; }
+QDialog#editDialog QAbstractSpinBox::up-button:hover, QDialog#editDialog QAbstractSpinBox::down-button:hover { background: @hover@; border-radius: 3px; }
+QDialog#editDialog QAbstractSpinBox::up-arrow { image: url(:/chevron-up.png); width: 10px; height: 10px; }
+QDialog#editDialog QAbstractSpinBox::down-arrow { image: url(:/chevron-down.png); width: 10px; height: 10px; }
+QDialog#editDialog QDateEdit::drop-down { subcontrol-origin: border; subcontrol-position: center right; width: 24px; border: none; background: transparent; }
+QDialog#editDialog QDateEdit::down-arrow, QDialog#editDialog QComboBox::down-arrow { image: url(:/chevron-down.png); width: 10px; height: 10px; }
+QDialog#editDialog QComboBox { background: @inset@; padding-left: 11px; }
+QDialog#editDialog QComboBox::drop-down { width: 24px; }
+
+QDialog#editDialog QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid @borderStrong@; border-radius: 4px; background: @inset@; }
+QDialog#editDialog QCheckBox::indicator:hover { border-color: @accent@; }
+QDialog#editDialog QCheckBox::indicator:checked { background: @accent@; border-color: @accent@; image: url(:/check.png); }
+QDialog#editDialog QListWidget, QDialog#editDialog QTableWidget { background: @inset@; border: 1px solid @borderStrong@; border-radius: 6px; gridline-color: @border@; }
+QDialog#editDialog xyz--DiscsEditor QListWidget::item { padding: 8px 10px; }
+QDialog#editDialog QPlainTextEdit { background: @inset@; padding: 4px 6px; }
+QDialog#editDialog QTableWidget::item { padding: 2px 8px; }
+
 /* ---- Misc ---- */
 QScrollArea { border: none; background: @panel@; }
 QProgressBar { border: 1px solid @border@; border-radius: 6px; background: @inset@; text-align: center; color: @text@; }

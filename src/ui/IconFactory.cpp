@@ -39,6 +39,7 @@ const QHash<QString, QString>& icons()
         {QStringLiteral("refresh"), QStringLiteral("M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5")},
         {QStringLiteral("play"),    QStringLiteral("M8 5v14l11-7z")},
         {QStringLiteral("import"),  QStringLiteral("M12 3v11M8 10l4 4 4-4M5 20h14")},
+        {QStringLiteral("link"),    QStringLiteral("M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7")},
     };
     return kIcons;
 }

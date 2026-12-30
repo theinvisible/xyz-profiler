@@ -154,6 +154,10 @@ qt_add_executable(xyz-profiler
     ui/BulkTmdbMatchDialog.cpp
     ui/DiscsEditor.h
     ui/DiscsEditor.cpp
+    ui/FormCard.h
+    ui/FormCard.cpp
+    ui/StarRating.h
+    ui/StarRating.cpp
     ui/EditMovieDialog.h
     ui/EditMovieDialog.cpp
     ui/ImportPreviewDialog.h

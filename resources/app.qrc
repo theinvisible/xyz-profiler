@@ -3,6 +3,12 @@
     <qresource prefix="/">
         <file>app.ico</file>
         <file>tmdb_logo.svg</file>
+        <file>chevron-up.png</file>
+        <file>chevron-up@2x.png</file>
+        <file>chevron-down.png</file>
+        <file>chevron-down@2x.png</file>
+        <file>check.png</file>
+        <file>check@2x.png</file>
         <file>branch-closed.svg</file>
         <file>branch-open.svg</file>
     </qresource>
