@@ -7,6 +7,8 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-30
+
 ### Added
 
 - **Back up and restore your library.** File > Create Backup writes the whole

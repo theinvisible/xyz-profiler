@@ -13,6 +13,7 @@ Description: DVD / Blu-ray / 4K UHD collection manager
  audio tracks, box sets, ratings, purchase details, loans and reviews.
  .
  Cover grid and list view, full-text search, owned / wishlist filter, loan
- tracking, a release / purchase calendar and online lookups on The Movie
- Database (TMDb, needs a free API key). English and German interface.
+ tracking, a release / purchase calendar, backups in a single file and online
+ lookups on The Movie Database (TMDb, needs a free API key). English and
+ German interface.
 Homepage: https://github.com/theinvisible/xyz-profiler

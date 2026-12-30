@@ -42,6 +42,8 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
 - **Async import wizard** — XML parsing on a worker thread, preview
   dialog (count + sample titles), then a progress bar while rows are
   written to the database. UI thread never blocks.
+- **Backup and restore** — the whole library with all covers in one
+  `.xyzbak` file, see [Backup and restore](#backup-and-restore).
 - **Multilingual** — English + German, locale auto-detected from the OS;
   falls back to English when no translation matches.
 - **Cross-platform**: Qt 6 + standard CMake, builds the same on Windows
@@ -248,7 +250,7 @@ The Windows installer can also be built locally:
 ```powershell
 $staged = "$pwd\build\stage\xyz-profiler"
 ISCC.exe `
-  "/DAppVersion=0.5.0" `
+  "/DAppVersion=0.5.1" `
   "/DStagedRoot=$staged" `
   "/DAppIconFile=$pwd\resources\app.ico" `
   packaging\windows\installer.iss

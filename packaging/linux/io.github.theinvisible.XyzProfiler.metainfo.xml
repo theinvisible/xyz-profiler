@@ -29,6 +29,7 @@
       <li>Lend titles out and see the loan history</li>
       <li>Add new titles and posters from The Movie Database (TMDb), one by one or in bulk</li>
       <li>A calendar that shows your collection by release or purchase date</li>
+      <li>Back up the whole library with all covers into one file, and restore it</li>
       <li>Dark, light and system themes; English and German interface</li>
     </ul>
     <p>Online lookups need a free TMDb API key, which you enter in the settings.</p>
@@ -50,6 +51,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.1" date="2026-12-30">
+      <description>
+        <p>The whole library can be saved with all covers into a single backup file (.xyzbak) and restored from it.
+        Before a restore, the current library is saved automatically.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-30">
       <description>
         <p>DVD Profiler backups (.dpb) can be imported directly, including all covers. Discs are shown and can be
