@@ -7,6 +7,21 @@ text of its GitHub release (`packaging/changelog-section.sh`, see `RELEASE.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **Import DVD Profiler backups (`*.dpb`) directly.** A backup is a single file
+  and contains all front and back covers, so neither the XML export nor the
+  Images folder is needed. Choose it under File > Import from DVD Profiler. The
+  preview lists anything that could not be carried over.
+- **More of what DVD Profiler knows:** HDR10 and Dolby Vision, all disc formats
+  of a combo pack (such as Blu-ray + 4K UHD), and the headings inside cast and
+  crew lists. Import your collection again to fill them in for existing titles.
+
+### Changed
+
+- Importing again keeps your TMDb links and the covers saved in the library.
+  Before, both were lost. The preview says how many titles will be replaced.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added

@@ -1,9 +1,12 @@
 #include "LibraryController.h"
 
+#include "db/CoverFile.h"
 #include "db/Database.h"
+#include "db/ImportWriter.h"
 #include "db/Migrations.h"
 #include "domain/LoanOps.h"
 #include "db/MovieRepository.h"
+#include "importers/ImporterFactory.h"
 #include "importers/dvdprofiler/DvdProfilerXmlImporter.h"
 #include "models/MovieListModel.h"
 #include "models/MovieSortProxyModel.h"
@@ -26,26 +29,24 @@
 #include <QUrl>
 #include <QtConcurrent>
 
+#include <algorithm>
+#include <utility>
+
 namespace xyz {
 namespace {
 
-QString coverFilePath(const QString& libraryRoot, const QString& movieId,
-                      const QString& sourcePath, const QChar side)
+// Destination in the library for a cover picked from disk.
+QString coverDestination(const QString& libraryRoot, const QString& movieId,
+                         const QString& sourcePath, const QChar side)
 {
     if (libraryRoot.isEmpty() || movieId.isEmpty() || sourcePath.isEmpty())
         return {};
 
-    const QString coversDir = QDir(libraryRoot).filePath(QStringLiteral("covers"));
-    QDir().mkpath(coversDir);
+    QDir().mkpath(coversDirectory(libraryRoot));
 
     QString ext = QFileInfo(sourcePath).suffix().toLower();
     if (ext.isEmpty()) ext = QStringLiteral("jpg");
-
-    QString safeId = movieId;
-    safeId.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")),
-                   QStringLiteral("_"));
-    return QDir(coversDir).filePath(QStringLiteral("%1%2.%3")
-                                    .arg(safeId, QString(side), ext));
+    return coverFilePath(libraryRoot, movieId, side, ext);
 }
 
 bool copyCoverFile(const QString& sourcePath, const QString& destPath,
@@ -173,10 +174,10 @@ bool LibraryController::openLibrary(const QString& path)
 QStringList LibraryController::previewSampleTitles() const
 {
     QStringList out;
-    const int take = std::min<int>(8, int(m_previewMovies.size()));
+    const int take = std::min<int>(8, int(m_preview.movies.size()));
     out.reserve(take);
     for (int i = 0; i < take; ++i) {
-        const auto& m = m_previewMovies[i];
+        const auto& m = m_preview.movies[i];
         if (m.productionYear > 0)
             out << QStringLiteral("%1  (%2)").arg(m.title).arg(m.productionYear);
         else
@@ -185,28 +186,45 @@ QStringList LibraryController::previewSampleTitles() const
     return out;
 }
 
-bool LibraryController::beginImport(const QString& xmlPath, const QString& imagesDir)
+int LibraryController::previewCoverCount() const
+{
+    int n = 0;
+    for (const EmbeddedCover& c : m_preview.covers)
+        n += int(!c.front.isEmpty()) + int(!c.back.isEmpty());
+    return n;
+}
+
+int LibraryController::previewExistingCount() const
+{
+    if (!m_repo) return 0;
+    const auto existing = m_repo->localData();
+    return int(std::count_if(m_preview.movies.cbegin(), m_preview.movies.cend(),
+                             [&](const Movie& m) { return existing.contains(m.id); }));
+}
+
+bool LibraryController::beginImport(const QString& path, const QString& imagesDir)
 {
     if (m_importInProgress) { setStatus_(tr("Import already running")); return false; }
     if (!m_repo)            { setStatus_(tr("No library open"));        return false; }
 
     m_previewActive = false;
-    m_previewMovies.clear();
-    m_previewSourceName = QFileInfo(xmlPath).fileName();
+    m_preview = {};
+    m_previewSourceName = QFileInfo(path).fileName();
     m_previewImagesDir  = imagesDir;
     m_importInProgress  = true;
-    m_importStage       = tr("Reading Collection.xml…");
+    m_importStage       = tr("Reading %1…").arg(m_previewSourceName);
     m_importCurrent     = 0;
     m_importTotal       = 0;
     emit importStateChanged();
     setStatus_(tr("Reading %1…").arg(m_previewSourceName));
 
-    auto task = [xmlPath, imagesDir]() -> ParseOutcome {
+    auto task = [path, imagesDir]() -> ParseOutcome {
         ParseOutcome out;
-        DvdProfilerXmlImporter importer(imagesDir);
-        auto res = importer.importFile(xmlPath);
+        auto res = createImporterFor(path, imagesDir)->importFile(path);
         if (!res.ok) { out.errorString = res.errorString; return out; }
         out.movies = std::move(res.movies);
+        out.covers = std::move(res.covers);
+        out.notes  = std::move(res.notes);
         return out;
     };
     m_parseWatcher.setFuture(QtConcurrent::run(task));
@@ -215,19 +233,20 @@ bool LibraryController::beginImport(const QString& xmlPath, const QString& image
 
 void LibraryController::onParseFinished_()
 {
-    const auto outcome = m_parseWatcher.result();
+    // Take, not copy: the watcher would keep a backup's covers in memory.
+    ParseOutcome outcome = m_parseWatcher.future().takeResult();
     m_importInProgress = false;
     m_importStage.clear();
 
     if (!outcome.errorString.isEmpty()) {
-        m_previewMovies.clear();
+        m_preview = {};
         m_previewActive = false;
         emit importStateChanged();
         setStatus_(tr("Import failed: %1").arg(outcome.errorString));
         emit importFinished(0, outcome.errorString);
         return;
     }
-    m_previewMovies = outcome.movies;
+    m_preview = std::move(outcome);
     m_previewActive = true;
     emit importStateChanged();
     setStatus_(tr("Ready to import %1 movies — confirm to write").arg(previewMovieCount()));
@@ -235,13 +254,12 @@ void LibraryController::onParseFinished_()
 
 bool LibraryController::commitImport()
 {
-    if (!m_previewActive || m_previewMovies.isEmpty()) return false;
+    if (!m_previewActive || m_preview.movies.isEmpty()) return false;
     if (m_importInProgress) return false;
 
-    QList<Movie> movies = std::move(m_previewMovies);
-    m_previewMovies.clear();
+    ParseOutcome preview = std::exchange(m_preview, {});
     m_previewActive = false;
-    runWriter_(std::move(movies), false);
+    runWriter_(std::move(preview.movies), std::move(preview.covers));
     return true;
 }
 
@@ -249,7 +267,7 @@ void LibraryController::cancelImport()
 {
     if (!m_previewActive) return;
     m_previewActive = false;
-    m_previewMovies.clear();
+    m_preview = {};
     m_previewSourceName.clear();
     m_previewImagesDir.clear();
     emit importStateChanged();
@@ -273,16 +291,16 @@ bool LibraryController::importDvdProfilerXml(const QString& xmlPath,
         emit importFinished(0, res.errorString);
         return false;
     }
-    runWriter_(std::move(res.movies), true);
+    runWriter_(std::move(res.movies), {});
     return true;
 }
 
-void LibraryController::runWriter_(QList<Movie> movies, bool /*autoCommit*/)
+void LibraryController::runWriter_(QList<Movie> movies, QHash<QString, EmbeddedCover> covers)
 {
     const QString dbPath      = m_libraryPath;
     const QString libraryRoot = m_libraryRoot;
 
-    auto task = [movies = std::move(movies), dbPath, libraryRoot]
+    auto task = [movies = std::move(movies), covers = std::move(covers), dbPath, libraryRoot]
                 (QPromise<ImportOutcome>& promise) mutable
     {
         ImportOutcome out;
@@ -298,36 +316,19 @@ void LibraryController::runWriter_(QList<Movie> movies, bool /*autoCommit*/)
             promise.addResult(out);
             return;
         }
-        MovieRepository repo(db);
-        repo.setLibraryRoot(libraryRoot);
-
         const int total = int(movies.size());
         promise.setProgressRange(0, total);
         promise.setProgressValueAndText(0,
             QObject::tr("Writing %1 movies to database…").arg(total));
 
-        auto conn = db.handle();
-        if (!conn.transaction()) {
-            out.errorString = QObject::tr("BEGIN failed: %1").arg(conn.lastError().text());
-            promise.addResult(out);
-            return;
-        }
-        for (int i = 0; i < total; ++i) {
-            if (promise.isCanceled()) { conn.rollback(); return; }
-            if (!repo.insert(movies[i])) {
-                conn.rollback();
-                out.errorString = repo.lastError();
-                promise.addResult(out);
-                return;
-            }
-            promise.setProgressValue(i + 1);
-        }
-        if (!conn.commit()) {
-            out.errorString = QObject::tr("COMMIT failed: %1").arg(conn.lastError().text());
-            promise.addResult(out);
-            return;
-        }
-        out.imported = total;
+        auto written = ImportWriter(db, libraryRoot).write(
+            std::move(movies), covers, [&promise](int done) {
+                promise.setProgressValue(done);
+                return !promise.isCanceled();
+            });
+        out.imported       = written.imported;
+        out.replacedCovers = std::move(written.replacedCovers);
+        out.errorString    = std::move(written.errorString);
         promise.addResult(out);
     };
 
@@ -371,6 +372,7 @@ void LibraryController::onImportFinished_()
     }
     setStatus_(tr("Imported %1 movies").arg(outcome.imported));
     refresh();
+    for (const QString& path : outcome.replacedCovers) emit coverUpdated(path);
     emit importFinished(outcome.imported, {});
 }
 
@@ -680,7 +682,7 @@ void LibraryController::importCoverImagesForMovie(const QString& movieId,
     QString err;
 
     if (!frontSourcePath.isEmpty()) {
-        frontDest = coverFilePath(m_libraryRoot, movieId, frontSourcePath, QChar('f'));
+        frontDest = coverDestination(m_libraryRoot, movieId, frontSourcePath, QChar('f'));
         if (!copyCoverFile(frontSourcePath, frontDest, &err)) {
             setStatus_(err);
             return;
@@ -693,7 +695,7 @@ void LibraryController::importCoverImagesForMovie(const QString& movieId,
     }
 
     if (!backSourcePath.isEmpty()) {
-        backDest = coverFilePath(m_libraryRoot, movieId, backSourcePath, QChar('b'));
+        backDest = coverDestination(m_libraryRoot, movieId, backSourcePath, QChar('b'));
         if (!copyCoverFile(backSourcePath, backDest, &err)) {
             setStatus_(err);
             return;

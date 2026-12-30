@@ -1,6 +1,8 @@
 #pragma once
 
+#include "domain/EmbeddedCover.h"
 #include "domain/Movie.h"
+#include "importers/ImportNote.h"
 #include "models/MovieListModel.h"
 #include "models/MovieSortProxyModel.h"
 #include "models/MovieTableModel.h"
@@ -10,6 +12,7 @@
 #include <QDate>
 #include <QFuture>
 #include <QFutureWatcher>
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -58,10 +61,15 @@ public:
     int     importTotal()      const { return m_importTotal; }
 
     bool        previewActive()       const { return m_previewActive; }
-    int         previewMovieCount()   const { return int(m_previewMovies.size()); }
+    int         previewMovieCount()   const { return int(m_preview.movies.size()); }
     QStringList previewSampleTitles() const;
     QString     previewSourceName()   const { return m_previewSourceName; }
     QString     previewImagesDir()    const { return m_previewImagesDir; }
+    // Covers contained in the import file itself (DVD Profiler backups).
+    int         previewCoverCount()   const;
+    // How many of the previewed titles would replace one already in the library.
+    int         previewExistingCount() const;
+    const QList<ImportNote>& previewNotes() const { return m_preview.notes; }
 
     // ---- TMDb state ---------------------------------------------------------
     bool    tmdbAvailable()   const { return m_tmdb != nullptr; }
@@ -72,7 +80,9 @@ public:
     // ---- Actions ------------------------------------------------------------
     bool openLibrary(const QString& path);
 
-    bool beginImport(const QString& xmlPath, const QString& imagesDir = {});
+    // Reads a DVD Profiler export or backup (told apart by content) on a worker
+    // thread, then waits for commitImport() / cancelImport().
+    bool beginImport(const QString& path, const QString& imagesDir = {});
     bool commitImport();
     void cancelImport();
     bool importDvdProfilerXml(const QString& xmlPath, const QString& imagesDir = {});
@@ -142,19 +152,22 @@ private:
     void setStatus_(const QString& message);
 
     struct ParseOutcome {
-        QList<Movie> movies;
-        QString      errorString;
+        QList<Movie>                  movies;
+        QHash<QString, EmbeddedCover> covers;
+        QList<ImportNote>             notes;
+        QString                       errorString;
     };
     struct ImportOutcome {
-        int     imported = 0;
-        QString errorString;
+        int         imported = 0;
+        QStringList replacedCovers;
+        QString     errorString;
     };
     void onImportProgressChanged_(int current);
     void onImportRangeChanged_(int min, int max);
     void onImportFinished_();
     void setImportStage_(const QString& stage);
     void onParseFinished_();
-    void runWriter_(QList<Movie> movies, bool autoCommit);
+    void runWriter_(QList<Movie> movies, QHash<QString, EmbeddedCover> covers);
     void downloadTmdbPoster_(const QString& movieId, const QString& posterPath,
                              const std::function<void()>& onDone = {});
     void setMoviesOnBothModels_(QList<Movie> movies);
@@ -185,7 +198,7 @@ private:
     QFutureWatcher<ParseOutcome>    m_parseWatcher;
 
     bool                            m_previewActive = false;
-    QList<Movie>                    m_previewMovies;
+    ParseOutcome                    m_preview;
     QString                         m_previewSourceName;
     QString                         m_previewImagesDir;
 

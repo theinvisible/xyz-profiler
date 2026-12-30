@@ -4,7 +4,7 @@
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/controllers/LibraryController.cpp" line="+57"/>
+        <location filename="../src/controllers/LibraryController.cpp" line="+58"/>
         <source>Cover file does not exist: %1</source>
         <translation>Cover-Datei existiert nicht: %1</translation>
     </message>
@@ -14,30 +14,28 @@
         <translation>Cover konnte nicht nach %1 kopiert werden</translation>
     </message>
     <message>
-        <location line="+225"/>
-        <location line="+549"/>
+        <location line="+242"/>
+        <location line="+533"/>
         <source>DB open failed: %1</source>
         <translation>DB-Öffnen fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location line="-543"/>
+        <location line="-527"/>
         <source>Migration failed: %1</source>
         <translation>Migration fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Writing %1 movies to database…</source>
         <translation>Schreibe %1 Filme in die Datenbank …</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <location line="+540"/>
+        <location line="+531"/>
         <source>BEGIN failed: %1</source>
         <translation>BEGIN fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location line="-525"/>
-        <location line="+540"/>
+        <location line="+15"/>
         <source>COMMIT failed: %1</source>
         <translation>COMMIT fehlgeschlagen: %1</translation>
     </message>
@@ -711,6 +709,214 @@
     </message>
 </context>
 <context>
+    <name>xyz::ImportPreviewDialog</name>
+    <message>
+        <location filename="../src/ui/ImportPreviewDialog.cpp" line="+14"/>
+        <source>Import Preview</source>
+        <translation>Importvorschau</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Ready to import %1 movies from %2</source>
+        <translation>%1 Filme aus %2 bereit zum Import</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Cover images: %1 in the file</source>
+        <translation>Coverbilder: %1 in der Datei enthalten</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cover images: %1</source>
+        <translation>Coverbilder: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cover images: none</source>
+        <translation>Coverbilder: keine</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 of them are already in your library and will be replaced, including changes you made here. TMDb links and covers saved in the library are kept.</source>
+        <translation>%1 davon sind bereits in deiner Bibliothek und werden ersetzt, auch deine Änderungen in dieser App. TMDb-Verknüpfungen und in der Bibliothek gespeicherte Cover bleiben erhalten.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>…and %1 more</source>
+        <translation>… und %1 weitere</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>%1: unknown code %2, left empty (titles: %3)</source>
+        <translation>%1: unbekannter Code %2, bleibt leer (Titel: %3)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1: contains data that cannot be read yet (titles: %2)</source>
+        <translation>%1: enthält Daten, die noch nicht gelesen werden können (Titel: %2)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1: imported, but please check the result (titles: %2)</source>
+        <translation>%1: importiert, bitte das Ergebnis prüfen (Titel: %2)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The covers in the file could not be read and are not imported.</source>
+        <translation>Die Cover in der Datei konnten nicht gelesen werden und werden nicht importiert.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Audio channels</source>
+        <translation>Tonkanäle</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Audio format</source>
+        <translation>Tonformat</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Audio language</source>
+        <translation>Tonsprache</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Blu-ray region</source>
+        <translation>Blu-ray-Region</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Borrower&apos;s last name</source>
+        <translation>Nachname des Ausleihers</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Case type</source>
+        <translation>Hülle</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cast entry</source>
+        <translation>Besetzungseintrag</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Collection type</source>
+        <translation>Sammlungsstatus</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Count as</source>
+        <translation>Zählt als</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Country</source>
+        <translation>Land</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Crew entry</source>
+        <translation>Stabeintrag</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Crew role</source>
+        <translation>Stabfunktion</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Dual-sided</source>
+        <translation>Zweiseitig</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Event type</source>
+        <translation>Ereignisart</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Genre</source>
+        <translation>Genre</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Genre 4/5</source>
+        <translation>Genre 4/5</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>History entry</source>
+        <translation>Verlaufseintrag</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Locality</source>
+        <translation>Veröffentlichungsland</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Media type</source>
+        <translation>Medientyp</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Purchase currency</source>
+        <translation>Währung des Kaufpreises</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Purchase price</source>
+        <translation>Kaufpreis</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Rating</source>
+        <translation>Freigabe</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Rating system</source>
+        <translation>Freigabesystem</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Review</source>
+        <translation>Bewertung</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>SRP currency</source>
+        <translation>Währung der UVP</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Subtitle language</source>
+        <translation>Untertitelsprache</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Video standard</source>
+        <translation>Videonorm</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>DVD Profiler field %1</source>
+        <translation>DVD-Profiler-Feld %1</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Please note:</source>
+        <translation>Bitte beachten:</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+</context>
+<context>
     <name>xyz::LendDialog</name>
     <message>
         <location filename="../src/ui/LendDialog.cpp" line="+32"/>
@@ -751,7 +957,7 @@
 <context>
     <name>xyz::LibraryController</name>
     <message>
-        <location filename="../src/controllers/LibraryController.cpp" line="-719"/>
+        <location filename="../src/controllers/LibraryController.cpp" line="-720"/>
         <source>Failed to open %1: %2</source>
         <translation>Konnte %1 nicht öffnen: %2</translation>
     </message>
@@ -766,15 +972,15 @@
         <translation>Bibliothek geöffnet, %1 Filme</translation>
     </message>
     <message>
-        <location line="+25"/>
-        <location line="+73"/>
+        <location line="+41"/>
+        <location line="+74"/>
         <source>Import already running</source>
         <translation>Import läuft bereits</translation>
     </message>
     <message>
-        <location line="-72"/>
-        <location line="+74"/>
-        <location line="+306"/>
+        <location line="-73"/>
+        <location line="+75"/>
+        <location line="+290"/>
         <location line="+30"/>
         <location line="+16"/>
         <location line="+12"/>
@@ -786,14 +992,9 @@
         <translation>Keine Bibliothek geöffnet</translation>
     </message>
     <message>
-        <location line="-602"/>
-        <source>Reading Collection.xml…</source>
-        <translation>Lese Collection.xml …</translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <location line="+46"/>
-        <location line="+96"/>
+        <location line="-557"/>
+        <location line="+45"/>
+        <location line="+79"/>
         <source>Import failed: %1</source>
         <translation>Import fehlgeschlagen: %1</translation>
     </message>
@@ -803,7 +1004,7 @@
         <translation>%1 Filme importiert</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Search &apos;%1&apos;: %2 hits</source>
         <translation>Suche „%1“: %2 Treffer</translation>
     </message>
@@ -950,22 +1151,23 @@
         <translation>TMDb ist nicht konfiguriert (TMDB_API_KEY setzen)</translation>
     </message>
     <message>
-        <location line="-396"/>
+        <location line="-380"/>
         <source>Import cancelled</source>
         <translation>Import abgebrochen</translation>
     </message>
     <message>
-        <location line="-23"/>
+        <location line="-22"/>
         <source>Ready to import %1 movies — confirm to write</source>
         <translation>Bereit, %1 Filme zu importieren — zum Schreiben bestätigen</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+84"/>
         <source>Writing to database…</source>
         <translation>Schreibe in die Datenbank …</translation>
     </message>
     <message>
-        <location line="-133"/>
+        <location line="-121"/>
+        <location line="+4"/>
         <source>Reading %1…</source>
         <translation>Lese %1 …</translation>
     </message>
@@ -978,12 +1180,7 @@
         <translation>&amp;Datei</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>&amp;Import Collection.xml…</source>
-        <translation>Collection.xml &amp;importieren …</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>&amp;Quit</source>
         <translation>&amp;Beenden</translation>
     </message>
@@ -1133,22 +1330,12 @@
         <translation>Kein Film ausgewählt</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+27"/>
         <source>Importing…</source>
         <translation>Importiere …</translation>
     </message>
     <message>
-        <location line="+115"/>
-        <source>Import DVD Profiler Collection.xml</source>
-        <translation>DVD Profiler Collection.xml importieren</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>DVD Profiler XML (Collection.xml *.xml)</source>
-        <translation>DVD Profiler XML (Collection.xml *.xml)</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+125"/>
         <source>Add a Title</source>
         <translation>Titel hinzufügen</translation>
     </message>
@@ -1168,7 +1355,22 @@
         <translation>Titel löschen</translation>
     </message>
     <message>
+        <location line="-783"/>
+        <source>&amp;Import from DVD Profiler…</source>
+        <translation>Aus DVD Profiler &amp;importieren …</translation>
+    </message>
+    <message>
+        <location line="+714"/>
+        <source>Import from DVD Profiler</source>
+        <translation>Aus DVD Profiler importieren</translation>
+    </message>
+    <message>
         <location line="+1"/>
+        <source>DVD Profiler files (*.dpb *.xml);;DVD Profiler backup (*.dpb);;DVD Profiler XML export (*.xml)</source>
+        <translation>DVD-Profiler-Dateien (*.dpb *.xml);;DVD-Profiler-Backup (*.dpb);;DVD-Profiler-XML-Export (*.xml)</translation>
+    </message>
+    <message>
+        <location line="+69"/>
         <source>Delete &quot;%1&quot; from your collection?
 This cannot be undone.</source>
         <translation>„%1“ aus deiner Sammlung löschen?
@@ -1227,7 +1429,7 @@ Dies kann nicht rückgängig gemacht werden.</translation>
 <context>
     <name>xyz::MovieDetailWidget</name>
     <message>
-        <location filename="../src/ui/MovieDetailWidget.cpp" line="+223"/>
+        <location filename="../src/ui/MovieDetailWidget.cpp" line="+253"/>
         <source>Select a movie from the collection
 to see its details.</source>
         <translation>Wähle einen Film aus der Sammlung,
@@ -1372,7 +1574,7 @@ um die Details anzuzeigen.</translation>
         <translation>Hinzugefügt</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+171"/>
         <source>Collection no.</source>
         <translation>Sammlungsnr.</translation>
     </message>
@@ -1392,9 +1594,9 @@ um die Details anzuzeigen.</translation>
         <translation>Meine Links</translation>
     </message>
     <message>
-        <location line="-591"/>
+        <location line="-596"/>
         <location line="+369"/>
-        <location line="+155"/>
+        <location line="+159"/>
         <source>Video</source>
         <translation>Bild</translation>
     </message>
@@ -1404,14 +1606,14 @@ um die Details anzuzeigen.</translation>
         <translation>Bildformat</translation>
     </message>
     <message>
-        <location line="-524"/>
+        <location line="-528"/>
         <location line="+369"/>
-        <location line="+165"/>
+        <location line="+169"/>
         <source>Audio</source>
         <translation>Ton</translation>
     </message>
     <message>
-        <location line="-726"/>
+        <location line="-730"/>
         <source>Lent out</source>
         <translation>Verliehen</translation>
     </message>
@@ -1426,7 +1628,7 @@ um die Details anzuzeigen.</translation>
         <translation>Gesehen</translation>
     </message>
     <message>
-        <location line="+723"/>
+        <location line="+727"/>
         <source>Subtitles</source>
         <translation>Untertitel</translation>
     </message>
@@ -1441,7 +1643,7 @@ um die Details anzuzeigen.</translation>
         <translation>Discs</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Easter eggs: </source>
         <translation>Easter Eggs: </translation>
     </message>

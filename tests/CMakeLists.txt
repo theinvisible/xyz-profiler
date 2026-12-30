@@ -26,6 +26,17 @@ xyz_add_test(test_dvdprofiler_xml_importer
     xyz_importers
 )
 
+xyz_add_test(test_dvdprofiler_backup_importer
+    test_dvdprofiler_backup_importer.cpp
+    xyz_importers
+)
+
+xyz_add_test(test_import_writer
+    test_import_writer.cpp
+    xyz_db
+    Qt6::Sql
+)
+
 xyz_add_test(test_domain_ops
     test_domain_ops.cpp
     xyz_domain

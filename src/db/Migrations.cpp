@@ -297,6 +297,24 @@ bool ensureSchemaVersionTable(QSqlQuery& q, QString* err)
     return true;
 }
 
+// v4: disc formats beyond the primary one, HDR flags, and the headings inside
+// cast and crew lists. Existing titles start with just their primary format; a
+// re-import fills in the rest.
+const QStringList kV4Statements = {
+    QStringLiteral("ALTER TABLE movies ADD COLUMN hdr10 INTEGER NOT NULL DEFAULT 0"),
+    QStringLiteral("ALTER TABLE movies ADD COLUMN dolby_vision INTEGER NOT NULL DEFAULT 0"),
+    QStringLiteral("ALTER TABLE movie_actors ADD COLUMN divider_type TEXT"),
+    QStringLiteral("ALTER TABLE movie_credits ADD COLUMN divider_type TEXT"),
+    QStringLiteral(
+        "CREATE TABLE movie_media_types ("
+        "movie_id TEXT NOT NULL REFERENCES movies(id) ON DELETE CASCADE, "
+        "position INTEGER NOT NULL, value TEXT NOT NULL, "
+        "PRIMARY KEY (movie_id, position))"),
+    QStringLiteral(
+        "INSERT INTO movie_media_types (movie_id, position, value) "
+        "SELECT id, 0, format FROM movies WHERE format IS NOT NULL AND format <> ''"),
+};
+
 bool applyMigration(QSqlQuery& q, int version, QString* err)
 {
     switch (version) {
@@ -315,6 +333,11 @@ bool applyMigration(QSqlQuery& q, int version, QString* err)
             if (!exec(q, sql, err)) return false;
         }
         return true;
+    case 4:
+        for (const auto& sql : kV4Statements) {
+            if (!exec(q, sql, err)) return false;
+        }
+        return true;
     default:
         if (err) *err = QStringLiteral("Unknown migration version %1").arg(version);
         return false;
@@ -325,7 +348,7 @@ bool applyMigration(QSqlQuery& q, int version, QString* err)
 
 int Migrations::latestVersion()
 {
-    return 3;
+    return 4;
 }
 
 int Migrations::currentVersion(Database& db, QString* errorString)

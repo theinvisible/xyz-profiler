@@ -139,7 +139,7 @@ void MainWindow::buildMenuBar_()
     auto* mb = menuBar();
 
     auto* file = mb->addMenu(tr("&File"));
-    m_actImport = file->addAction(tr("&Import Collection.xml…"),
+    m_actImport = file->addAction(tr("&Import from DVD Profiler…"),
                                   this, &MainWindow::showImportDialog_);
     file->addSeparator();
     m_actQuit = file->addAction(tr("&Quit"), qApp, &QApplication::quit);
@@ -719,10 +719,15 @@ void MainWindow::onImportStateChanged_()
 {
     if (m_controller->previewActive()) {
         ImportPreviewDialog dlg(this);
-        dlg.setPreview(m_controller->previewMovieCount(),
-                       m_controller->previewSourceName(),
-                       m_controller->previewSampleTitles(),
-                       m_controller->previewImagesDir());
+        ImportPreviewDialog::Preview preview;
+        preview.movies         = m_controller->previewMovieCount();
+        preview.existing       = m_controller->previewExistingCount();
+        preview.sourceName     = m_controller->previewSourceName();
+        preview.sampleTitles   = m_controller->previewSampleTitles();
+        preview.imagesDir      = m_controller->previewImagesDir();
+        preview.embeddedCovers = m_controller->previewCoverCount();
+        preview.notes          = m_controller->previewNotes();
+        dlg.setPreview(preview);
         if (dlg.exec() == QDialog::Accepted)
             m_controller->commitImport();
         else
@@ -848,8 +853,9 @@ void MainWindow::toggleTheme_()
 void MainWindow::showImportDialog_()
 {
     const QString file = QFileDialog::getOpenFileName(
-        this, tr("Import DVD Profiler Collection.xml"),
-        {}, tr("DVD Profiler XML (Collection.xml *.xml)"));
+        this, tr("Import from DVD Profiler"),
+        {}, tr("DVD Profiler files (*.dpb *.xml);;DVD Profiler backup (*.dpb);;"
+               "DVD Profiler XML export (*.xml)"));
     if (file.isEmpty()) return;
     m_controller->beginImport(file, m_settings->imagesDirectory());
 }

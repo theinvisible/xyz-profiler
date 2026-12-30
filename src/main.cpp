@@ -2,8 +2,9 @@
 #include "controllers/SettingsController.h"
 #include "db/Database.h"
 #include "db/Migrations.h"
+#include "db/ImportWriter.h"
 #include "db/MovieRepository.h"
-#include "importers/dvdprofiler/DvdProfilerXmlImporter.h"
+#include "importers/ImporterFactory.h"
 #include "tmdb/TmdbClient.h"
 #include "ui/DarkFusionStyle.h"
 #include "ui/MainWindow.h"
@@ -48,8 +49,8 @@ int runCli(const QStringList& args, QCommandLineParser& parser,
            QCommandLineOption& dbOpt,     QCommandLineOption& libraryRootOpt,
            QCommandLineOption& searchOpt)
 {
-    xyz::DvdProfilerXmlImporter importer(parser.value(imagesOpt));
-    const auto res = importer.importFile(args.first());
+    const auto importer = xyz::createImporterFor(args.first(), parser.value(imagesOpt));
+    const auto res = importer->importFile(args.first());
     if (!res.ok) {
         qCritical().noquote() << "Import failed:" << res.errorString;
         return 2;
@@ -57,6 +58,15 @@ int runCli(const QStringList& args, QCommandLineParser& parser,
 
     qInfo().noquote()
         << "Loaded" << res.movies.size() << "movies from" << args.first();
+    if (!res.covers.isEmpty())
+        qInfo().noquote() << "Embedded covers for" << res.covers.size() << "movies";
+    for (const auto& note : res.notes) {
+        static const char* const kKinds[] = {
+            "unknown code", "unknown field", "unverified", "covers unreadable"};
+        qWarning().noquote() << "Note:" << kKinds[int(note.kind)] << note.field
+                             << note.values.join(QStringLiteral(", "))
+                             << QStringLiteral("(%1 titles)").arg(note.titles);
+    }
 
     const QString detailId = parser.value(detailOpt);
     if (!detailId.isEmpty()) {
@@ -80,12 +90,14 @@ int runCli(const QStringList& args, QCommandLineParser& parser,
         qCritical().noquote() << "Migration failed:" << err;
         return 5;
     }
-    xyz::MovieRepository repo(db);
-    repo.setLibraryRoot(parser.value(libraryRootOpt));
-    if (!repo.bulkInsert(res.movies)) {
-        qCritical().noquote() << "Bulk insert failed:" << repo.lastError();
+    const auto written = xyz::ImportWriter(db, parser.value(libraryRootOpt))
+                             .write(res.movies, res.covers);
+    if (!written.errorString.isEmpty()) {
+        qCritical().noquote() << "Import failed:" << written.errorString;
         return 6;
     }
+    xyz::MovieRepository repo(db);
+    repo.setLibraryRoot(parser.value(libraryRootOpt));
     qInfo().noquote() << "Persisted" << repo.count() << "movies to" << dbPath;
 
     const QString query = parser.value(searchOpt);
@@ -226,8 +238,9 @@ int main(int argc, char* argv[])
         parser.addHelpOption();
         parser.addVersionOption();
         parser.addPositionalArgument(
-            QStringLiteral("collection.xml"),
-            QStringLiteral("Optional DP4 export to import in CLI mode."));
+            QStringLiteral("file"),
+            QStringLiteral("Optional DP4 export (Collection.xml) or backup (*.dpb) "
+                           "to import in CLI mode."));
 
         QCommandLineOption imagesOpt(
             QStringList{QStringLiteral("i"), QStringLiteral("images")},
@@ -242,7 +255,8 @@ int main(int argc, char* argv[])
             QStringLiteral("path"));
         QCommandLineOption libraryRootOpt(
             QStringList{QStringLiteral("r"), QStringLiteral("library-root")},
-            QStringLiteral("Cover paths stored relative to this directory."),
+            QStringLiteral("Cover paths stored relative to this directory; covers "
+                           "from a backup are saved in its covers/ folder."),
             QStringLiteral("dir"));
         QCommandLineOption searchOpt(
             QStringList{QStringLiteral("s"), QStringLiteral("search")},

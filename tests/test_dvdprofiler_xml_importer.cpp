@@ -68,6 +68,7 @@ private slots:
     void parses_profile_timestamps();
 
     void parses_sample_data_file();
+    void parses_headings_combo_media_and_hdr();
 };
 
 void TestDvdProfilerXmlImporter::parses_basic_movie()
@@ -973,6 +974,36 @@ void TestDvdProfilerXmlImporter::parses_sample_data_file()
     QVERIFY(!matrix.discs.isEmpty());
     QVERIFY(!matrix.tags.isEmpty());
     QVERIFY(matrix.boxSet.isParent);
+}
+
+void TestDvdProfilerXmlImporter::parses_headings_combo_media_and_hdr()
+{
+    const QByteArray xml = R"xml(<Collection>
+  <DVD>
+    <ID>1</ID><Title>T</Title>
+    <MediaTypes><DVD>False</DVD><HDDVD>False</HDDVD><BluRay>True</BluRay><UltraHD>True</UltraHD></MediaTypes>
+    <Format><DynamicRange><DRHDR10>True</DRHDR10><DRDolbyVision>False</DRDolbyVision></DynamicRange></Format>
+    <Actors>
+      <Divider Caption="Voices" Type="Group"/>
+      <Actor FirstName="Ann" LastName="Lee"/>
+      <Divider Caption="" Type="EndDiv"/>
+    </Actors>
+    <Credits><Divider Caption="RIOT" Type="Group" CreditType="Art"/></Credits>
+  </DVD>
+</Collection>
+)xml";
+    const auto res = parse(xml);
+    QVERIFY2(res.ok, qPrintable(res.errorString));
+    const auto& m = res.movies.first();
+    QCOMPARE(m.format, QStringLiteral("BluRay"));
+    QCOMPARE(m.mediaTypes, QStringList({QStringLiteral("BluRay"), QStringLiteral("UHD")}));
+    QVERIFY(m.videoFormat.hdr10 && !m.videoFormat.dolbyVision);
+    QCOMPARE(m.actors.size(), 3);
+    QCOMPARE(m.actors[0].role, QStringLiteral("Voices"));
+    QCOMPARE(m.actors[0].dividerType, QStringLiteral("Group"));
+    QVERIFY(!m.actors[1].isDivider());
+    QCOMPARE(m.actors[2].dividerType, QStringLiteral("EndDiv"));
+    QCOMPARE(m.credits[0].creditType, QStringLiteral("Art"));
 }
 
 QTEST_GUILESS_MAIN(TestDvdProfilerXmlImporter)

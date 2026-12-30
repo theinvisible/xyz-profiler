@@ -32,6 +32,7 @@ struct MediaBanners {
 struct Movie : MediaItem {
     int               runningTimeMinutes = 0;
     QString           format;
+    QStringList       mediaTypes;        // all disc formats in the package; read via allMediaTypes()
     VideoFormat       videoFormat;
     QList<AudioTrack> audioTracks;
     QStringList       subtitles;
@@ -42,5 +43,16 @@ struct Movie : MediaItem {
     MediaBanners      mediaBanners;
     int               tmdbId = 0;        // 0 = not yet matched against TMDb
 };
+
+// Every disc format of a release, e.g. {"BluRay", "UHD"} for a combo pack.
+//
+// `format` stays the one primary format that the UI sorts, badges and edits.
+// `mediaTypes` only counts while it still contains it: editing the format
+// makes the imported list stale, and then the edit wins.
+inline QStringList allMediaTypes(const Movie& m)
+{
+    if (m.mediaTypes.contains(m.format)) return m.mediaTypes;
+    return m.format.isEmpty() ? QStringList() : QStringList{m.format};
+}
 
 } // namespace xyz

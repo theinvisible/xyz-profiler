@@ -137,6 +137,9 @@ Movie makeRichMovie(const QString& id = QStringLiteral("085391163926"))
 
     m.tmdbId = 603; // The Matrix
 
+    m.mediaTypes              = {QStringLiteral("BluRay"), QStringLiteral("UHD")};
+    m.videoFormat.dolbyVision = true;
+
     return m;
 }
 
@@ -155,6 +158,9 @@ private slots:
     void search_matches_studio();
     void replaces_on_duplicate_id();
     void cover_paths_stored_relative_to_library_root();
+    void migration_v4_keeps_existing_titles();
+    void dividers_roundtrip_but_stay_out_of_search();
+    void changed_format_replaces_media_types();
 };
 
 void TestMovieRepository::migrations_create_schema_on_empty_db()
@@ -248,6 +254,70 @@ void TestMovieRepository::insert_and_get_by_id_roundtrips()
     QCOMPARE(out->mediaBanners.front, in.mediaBanners.front);
 
     QCOMPARE(out->tmdbId, 603);
+    QCOMPARE(out->mediaTypes, in.mediaTypes);
+    QVERIFY (out->videoFormat.dolbyVision);
+    QVERIFY (!out->videoFormat.hdr10);
+}
+
+// Takes a current database back to v3 and upgrades it again, as it happens to
+// a library written by version 0.4.0.
+void TestMovieRepository::migration_v4_keeps_existing_titles()
+{
+    Database db;
+    QVERIFY(db.open(QStringLiteral(":memory:")));
+    QVERIFY(Migrations::migrateToLatest(db));
+    MovieRepository repo(db);
+    QVERIFY(repo.insert(makeRichMovie()));
+    {
+        QSqlQuery q(db.handle());
+        for (const char* sql : {"DROP TABLE movie_media_types",
+                                "ALTER TABLE movies DROP COLUMN hdr10",
+                                "ALTER TABLE movies DROP COLUMN dolby_vision",
+                                "ALTER TABLE movie_actors DROP COLUMN divider_type",
+                                "ALTER TABLE movie_credits DROP COLUMN divider_type",
+                                "UPDATE schema_version SET version = 3"})
+            QVERIFY2(q.exec(QString::fromLatin1(sql)), sql);
+    }
+    QString err;
+    QVERIFY2(Migrations::migrateToLatest(db, &err), qPrintable(err));
+
+    const auto m = repo.getById(QStringLiteral("085391163926"));
+    QVERIFY(m.has_value());
+    QCOMPARE(m->mediaTypes, QStringList{QStringLiteral("BluRay")});
+    QCOMPARE(m->actors.size(), 1);
+    QVERIFY(!m->actors[0].isDivider());
+    QCOMPARE(m->tmdbId, 603);
+}
+
+void TestMovieRepository::dividers_roundtrip_but_stay_out_of_search()
+{
+    Database db;
+    QVERIFY(db.open(QStringLiteral(":memory:")));
+    QVERIFY(Migrations::migrateToLatest(db));
+    MovieRepository repo(db);
+    Movie m = makeRichMovie();
+    xyz::Person heading;
+    heading.role        = QStringLiteral("Synchronsprecher");
+    heading.dividerType = QStringLiteral("Group");
+    m.actors.prepend(heading);
+    m.credits.append(heading);
+    QVERIFY2(repo.insert(m), qPrintable(repo.lastError()));
+
+    const auto out = repo.getById(m.id);
+    QCOMPARE(out->actors[0].dividerType, QStringLiteral("Group"));
+    QCOMPARE(out->actors[0].role, QStringLiteral("Synchronsprecher"));
+    QVERIFY(!out->actors[1].isDivider());
+    QVERIFY(out->credits.last().isDivider());
+    QVERIFY(repo.search(QStringLiteral("Synchronsprecher")).isEmpty());
+}
+
+void TestMovieRepository::changed_format_replaces_media_types()
+{
+    Movie m = makeRichMovie();      // Blu-ray + UHD combo
+    m.format = QStringLiteral("DVD");
+    QCOMPARE(xyz::allMediaTypes(m), QStringList{QStringLiteral("DVD")});
+    m.format = QStringLiteral("UHD");
+    QCOMPARE(xyz::allMediaTypes(m).size(), 2);
 }
 
 void TestMovieRepository::bulk_insert_count_matches()

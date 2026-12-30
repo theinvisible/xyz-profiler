@@ -18,7 +18,7 @@
   <description>
     <p>
       XYZ-Profiler manages a personal collection of DVDs, Blu-rays and 4K UHDs. It is a replacement for the
-      discontinued DVD Profiler 4 and imports its Collection.xml export with every field: cast and crew, discs,
+      discontinued DVD Profiler 4 and imports its backups (including all covers) and its Collection.xml export: cast and crew, discs,
       audio tracks, box sets, ratings, purchase details, loans and your own reviews.
     </p>
     <p>Features:</p>

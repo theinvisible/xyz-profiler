@@ -2,7 +2,7 @@
 
 A Qt6/C++ desktop application for managing a personal DVD/Blu-ray/UHD
 collection. Built as a replacement for the discontinued **DVD Profiler 4**,
-with one-way migration from its `Collection.xml` export.
+with one-way migration from its `Collection.xml` export or a `.dpb` backup.
 
 Primary target: **Windows** (where Profiler 4 ran). Linux is a co-equal
 target — Qt6 makes that essentially free as long as we stay platform-neutral.
@@ -43,17 +43,23 @@ xyz-profiler/
 │   │   ├── Event.h            type / timestamp / note / user (loan history)
 │   │   ├── Review.h           own star ratings (film/video/audio/extras)
 │   │   ├── LoanOps.h          Pure lendItem()/returnItem() — LoanInfo + Event append
+│   │   ├── EmbeddedCover.h    front/back image bytes that came inside an import file
 │   │   ├── MediaFormat.h      canonicalMediaFormat() — DVD/BluRay/UHD/HDDVD vocabulary
 │   │   ├── MediaItem.h        Media-neutral base — everything reusable for games
 │   │   └── Movie.h            Movie : MediaItem (+ runtime, format, audio, video, …)
 │   ├── importers/             Source-format importers (xyz_importers lib)
 │   │   ├── Importer.h         Abstract base — id, displayName, importFile
-│   │   └── dvdprofiler/       DP4 Collection.xml implementation
-│   │       ├── DvdProfilerXmlImporter.h
-│   │       └── DvdProfilerXmlImporter.cpp
+│   │   ├── ImportNote.h       What an importer could not carry over (shown in the preview)
+│   │   ├── ImporterFactory.h/.cpp  createImporterFor() — picks by file content
+│   │   └── dvdprofiler/       DP4 implementations
+│   │       ├── DvdProfilerXmlImporter.h/.cpp     Collection.xml
+│   │       ├── DvdProfilerBackupImporter.h/.cpp  *.dpb backup, incl. covers
+│   │       └── DvdProfilerBackupTables.h/.cpp    numeric codes → XML spelling
 │   ├── db/                    SQLite persistence (xyz_db lib)
 │   │   ├── Database.h/.cpp    Connection wrapper, WAL + FK pragmas
 │   │   ├── Migrations.h/.cpp  schema_version + idempotent runner
+│   │   ├── ImportWriter.h/.cpp  import transaction; keeps TMDb links + own covers
+│   │   ├── CoverFile.h        covers/<id>f|b.<ext> naming
 │   │   └── MovieRepository.h/.cpp  insert/remove/bulk/getById/getAll/search (FTS5) + setCoverFront/Back
 │   ├── tmdb/                  TMDb v3 read API client (xyz_tmdb lib)
 │   │   ├── TmdbTypes.h        Candidate / Genre / BulkMatch / DiscoverQuery / MovieDetails / ImageConfig
@@ -108,6 +114,8 @@ xyz-profiler/
 └── tests/
     ├── CMakeLists.txt
     ├── test_dvdprofiler_xml_importer.cpp   QtTest, registered with ctest
+    ├── test_dvdprofiler_backup_importer.cpp  synthetic .dpb files, no real data
+    ├── test_import_writer.cpp              re-import keeps TMDb links / covers
     ├── test_movie_repository.cpp
     ├── test_calendar_buckets.cpp
     ├── test_domain_ops.cpp                 matchesStatus / displayAmount / LoanOps
@@ -160,7 +168,7 @@ Widgets / Sql / Svg / Test / LinguistTools.
   siblings under `src/importers/`
 - SQLite persistence (`xyz_db` lib): WAL mode, foreign keys, versioned
   migrations (v1: full schema + FTS5, v2: tmdb_id, v3: canonical disc-format
-  vocabulary — UltraHD→UHD), `MovieRepository`
+  vocabulary — UltraHD→UHD, v4: media types / HDR / dividers), `MovieRepository`
   with CRUD (insert / `remove`) + bulk + FTS5 search (bm25 ranking), plus
   cheap single-column cover updates (`setCoverFront` / `setCoverBack`) that
   skip the full upsert + child re-insert
@@ -254,8 +262,8 @@ Widgets / Sql / Svg / Test / LinguistTools.
   `build-windows.yml` (MSVC) and `ci.yml` (Linux, `ubuntu:26.04`)
 
 **Validated against** the user's real 369-entry DP4 export. Unit tests across
-five binaries (importer, repository, calendar buckets, domain ops, collection
-filter).
+seven binaries (both importers, import writer, repository, calendar buckets,
+domain ops, collection filter).
 
 ## Roadmap
 
@@ -486,6 +494,42 @@ Things that cost time to rediscover. When you touch one of these, start here.
   created* titles. `commit_` only re-derives `isPartOfOwnedCollection` when
   the user actually changed the status, so an imported `Order` entry is not
   silently reclassified by an unrelated edit.
+
+### DVD Profiler backups (`.dpb`)
+
+- Undocumented format, reverse-engineered from one real backup and checked field
+  by field against the XML import of the same collection. The layout comment at
+  the top of `DvdProfilerBackupImporter.cpp` is the reference.
+- **Nothing may be dropped silently.** Every tag the mapper reads is marked as
+  handled; `reportUnmapped()` turns any other tag with a non-default value into
+  an `ImportNote`. Mappings that no reference data confirmed (reviews, purchase
+  price, collection type, count-as, …) are imported *and* reported as
+  `Unverified`. Remove that note only once real data has confirmed the field.
+- Still unlocated because the reference backup never fills them: notes, tags,
+  custom fields, purchase place, gift, wish priority, my links, location, most
+  locks. A backup with these filled in plus its XML export settles them. `0x5c`
+  is set on two real titles, meaning unknown.
+- `DvdProfilerBackupTables` returns the spelling of the **XML export**, so both
+  routes give the same data. Currencies are known only for EUR/GBP/NZD/CHF/USD.
+- Name parts escape a double quote as `~`; roles and credited names do not.
+- Covers have no id, only their position. If the image section does not end
+  exactly at the end of the data, all covers are discarded.
+
+### Re-import and app-only data
+
+- `MovieRepository::insert` replaces the whole row. Imports must therefore go
+  through `ImportWriter`, which carries over what no import file knows: `tmdbId`
+  and covers inside `<library>/covers/`. Other edits made in the app are
+  replaced, and the preview says so. New app-only fields belong into
+  `MovieRepository::LocalData`.
+
+### Combo packs and cast/crew headings
+
+- `Movie::format` stays the single primary format (sorting, badge, edit dialog);
+  `mediaTypes` holds all of them. Read it through `allMediaTypes()`, which
+  ignores the list once an edit has made it stale.
+- `actors` / `credits` contain **headings** as entries (`Person::isDivider()`,
+  caption in `role`). Skip them wherever people are counted, searched or listed.
 
 ### Monetary amounts keep the source's formatting
 

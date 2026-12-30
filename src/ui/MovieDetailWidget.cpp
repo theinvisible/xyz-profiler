@@ -126,6 +126,36 @@ QLabel* valueLabel(const QString& text, bool rich = false)
     return l;
 }
 
+// "4K UHD", or "Blu-ray + 4K UHD" for a combo pack.
+QString mediaTypesLabel(const Movie& m)
+{
+    QStringList labels;
+    for (const QString& type : allMediaTypes(m)) labels << Theme::formatBadge(type).label;
+    return labels.join(QStringLiteral(" + "));
+}
+
+// Heading inside the cast or crew list; the end of a group is just a line.
+QWidget* makeDivider(const Person& divider)
+{
+    const Palette& pal = Theme::current();
+    if (divider.role.isEmpty()) {
+        auto* line = new QFrame;
+        line->setFixedHeight(1);
+        line->setStyleSheet(QStringLiteral("background:%1;border:none;").arg(pal.border.name()));
+        return line;
+    }
+    auto* l = new QLabel(divider.role);
+    l->setTextFormat(Qt::PlainText);
+    l->setWordWrap(true);
+    l->setContentsMargins(0, 10, 0, 2);
+    QFont f = l->font();
+    f.setBold(true);
+    if (divider.dividerType == u"Episode") f.setPointSizeF(f.pointSizeF() * 1.15);
+    l->setFont(f);
+    l->setStyleSheet(QStringLiteral("color:%1;").arg(pal.text2.name()));
+    return l;
+}
+
 QWidget* makeField(const QString& label, const QString& value, bool rich = false)
 {
     auto* w = new QWidget;
@@ -771,7 +801,7 @@ void MovieDetailWidget::populateOverview_(const Movie& m)
         ++idx;
     };
     addFact(tr("Studio"), m.studios.join(QStringLiteral(", ")));
-    addFact(tr("Format"), Theme::formatBadge(m.format).label);
+    addFact(tr("Format"), mediaTypesLabel(m));
     addFact(tr("Location"), m.locationId);
     QDate added = m.purchase.date.isValid() ? m.purchase.date
                                             : m.profileTimestamp.date();
@@ -804,6 +834,7 @@ void MovieDetailWidget::populateCast_(const Movie& m)
 
     clearLayout(m_castLayout);
     for (const auto& a : m.actors) {
+        if (a.isDivider()) { m_castLayout->addWidget(makeDivider(a)); continue; }
         const QString name = QStringLiteral("%1 %2").arg(a.firstName, a.lastName).trimmed();
         auto* row = new QWidget;
         auto* h = new QHBoxLayout(row);
@@ -842,6 +873,7 @@ void MovieDetailWidget::populateCast_(const Movie& m)
 
     clearLayout(m_crewLayout);
     for (const auto& c : m.credits) {
+        if (c.isDivider()) { m_crewLayout->addWidget(makeDivider(c)); continue; }
         const QString name = QStringLiteral("%1 %2").arg(c.firstName, c.lastName).trimmed();
         QString job = c.creditType;
         if (!c.role.isEmpty() && c.role != c.creditType)
@@ -880,6 +912,8 @@ void MovieDetailWidget::populateTech_(const Movie& m)
     QStringList video;
     if (!m.videoFormat.videoStandard.isEmpty()) video << m.videoFormat.videoStandard;
     if (!m.videoFormat.dimensions.isEmpty())    video << m.videoFormat.dimensions;
+    if (m.videoFormat.hdr10)                    video << QStringLiteral("HDR10");
+    if (m.videoFormat.dolbyVision)              video << QStringLiteral("Dolby Vision");
     addSpec(tr("Video"), video.join(QStringLiteral(" · ")));
     addSpec(tr("Aspect ratio"), m.videoFormat.aspectRatio);
 
@@ -895,8 +929,9 @@ void MovieDetailWidget::populateTech_(const Movie& m)
     addSpec(tr("Subtitles"), m.subtitles.join(QStringLiteral(", ")));
     addSpec(tr("Regions"), m.regions.join(QStringLiteral(", ")));
     if (!m.discs.isEmpty())
-        addSpec(tr("Discs"), QStringLiteral("%1 × %2")
-                    .arg(m.discs.size()).arg(Theme::formatBadge(m.format).label));
+        addSpec(tr("Discs"), (allMediaTypes(m).size() > 1 ? QStringLiteral("%1 (%2)")
+                                                         : QStringLiteral("%1 × %2"))
+                    .arg(m.discs.size()).arg(mediaTypesLabel(m)));
 }
 
 void MovieDetailWidget::populateNotes_(const Movie& m)

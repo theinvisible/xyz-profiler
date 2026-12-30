@@ -2,6 +2,7 @@
 
 #include "domain/Movie.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <optional>
@@ -49,6 +50,15 @@ public:
     // Returns true on success; on failure the transaction is rolled back
     // and the database is unchanged.
     bool bulkInsert(const QList<Movie>& movies);
+
+    // What the app itself knows about a title and no import file does.
+    struct LocalData {
+        int     tmdbId = 0;
+        QString coverFrontPath;   // absolute
+        QString coverBackPath;
+    };
+    // For every movie, by id. One cheap query — no child tables.
+    QHash<QString, LocalData> localData();
 
     // Number of rows in the movies table.
     int count();

@@ -26,6 +26,8 @@ struct VideoFormat {
     bool enhancedFor16x9 = false;   // DP4: Format16X9
     bool dualSided       = false;
     bool dualLayered     = false;
+    bool hdr10           = false;   // DP4: DynamicRange/DRHDR10
+    bool dolbyVision     = false;   // DP4: DynamicRange/DRDolbyVision
 };
 
 } // namespace xyz

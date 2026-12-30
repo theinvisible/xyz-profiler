@@ -40,7 +40,8 @@ QString joinPeople(const QList<Person>& people)
 {
     QStringList parts;
     parts.reserve(people.size());
-    for (const auto& p : people) parts << fullName(p);
+    for (const auto& p : people)
+        if (!p.isDivider()) parts << fullName(p);
     return parts.join(QChar(u'\n'));
 }
 
@@ -52,6 +53,7 @@ bool deleteChildren(QSqlQuery& q, const QString& movieId)
     static const char* kTables[] = {
         "movie_genres", "movie_tags", "movie_studios", "movie_media_companies",
         "movie_subtitles", "movie_countries", "movie_regions", "movie_features",
+        "movie_media_types",
         "movie_locked_fields", "movie_box_set_children",
         "movie_actors", "movie_credits", "movie_audio_tracks",
         "movie_discs", "movie_custom_fields", "movie_events",
@@ -103,8 +105,8 @@ bool insertActors(QSqlQuery& q, const QString& movieId, const QList<Person>& act
     q.prepare(QStringLiteral(R"sql(
         INSERT INTO movie_actors
             (movie_id, position, first_name, middle_name, last_name, birth_year,
-             role, credited_as, voice, uncredited, puppeteer)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             role, credited_as, voice, uncredited, puppeteer, divider_type)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     )sql"));
     for (int i = 0; i < actors.size(); ++i) {
         const auto& a = actors[i];
@@ -119,6 +121,7 @@ bool insertActors(QSqlQuery& q, const QString& movieId, const QList<Person>& act
         q.bindValue(8,  a.voice      ? 1 : 0);
         q.bindValue(9,  a.uncredited ? 1 : 0);
         q.bindValue(10, a.puppeteer  ? 1 : 0);
+        q.bindValue(11, a.dividerType);
         if (!q.exec()) return false;
     }
     return true;
@@ -130,8 +133,8 @@ bool insertCredits(QSqlQuery& q, const QString& movieId, const QList<Person>& cr
     q.prepare(QStringLiteral(R"sql(
         INSERT INTO movie_credits
             (movie_id, position, first_name, middle_name, last_name, birth_year,
-             credit_type, role, credited_as)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             credit_type, role, credited_as, divider_type)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     )sql"));
     for (int i = 0; i < credits.size(); ++i) {
         const auto& c = credits[i];
@@ -144,6 +147,7 @@ bool insertCredits(QSqlQuery& q, const QString& movieId, const QList<Person>& cr
         q.bindValue(6, c.creditType);
         q.bindValue(7, c.role);
         q.bindValue(8, c.creditedAs);
+        q.bindValue(9, c.dividerType);
         if (!q.exec()) return false;
     }
     return true;
@@ -260,7 +264,7 @@ void loadActors(QSqlDatabase& conn, Movie& m)
     QSqlQuery q(conn);
     q.prepare(QStringLiteral(R"sql(
         SELECT first_name, middle_name, last_name, birth_year, role, credited_as,
-               voice, uncredited, puppeteer
+               voice, uncredited, puppeteer, divider_type
         FROM movie_actors WHERE movie_id = ? ORDER BY position
     )sql"));
     q.addBindValue(m.id);
@@ -276,6 +280,7 @@ void loadActors(QSqlDatabase& conn, Movie& m)
         p.voice      = q.value(6).toBool();
         p.uncredited = q.value(7).toBool();
         p.puppeteer  = q.value(8).toBool();
+        p.dividerType = q.value(9).toString();
         m.actors << p;
     }
 }
@@ -285,7 +290,7 @@ void loadCredits(QSqlDatabase& conn, Movie& m)
     QSqlQuery q(conn);
     q.prepare(QStringLiteral(R"sql(
         SELECT first_name, middle_name, last_name, birth_year,
-               credit_type, role, credited_as
+               credit_type, role, credited_as, divider_type
         FROM movie_credits WHERE movie_id = ? ORDER BY position
     )sql"));
     q.addBindValue(m.id);
@@ -299,6 +304,7 @@ void loadCredits(QSqlDatabase& conn, Movie& m)
         p.creditType = q.value(4).toString();
         p.role       = q.value(5).toString();
         p.creditedAs = q.value(6).toString();
+        p.dividerType = q.value(7).toString();
         m.credits << p;
     }
 }
@@ -412,7 +418,7 @@ const char* kMovieSelectColumns =
     "review_film, review_video, review_audio, review_extras, "
     "banner_front, banner_back, "
     "profile_timestamp, last_edited, "
-    "tmdb_id";
+    "tmdb_id, hdr10, dolby_vision";
 
 Movie movieFromRow(QSqlQuery& q)
 {
@@ -495,6 +501,8 @@ Movie movieFromRow(QSqlQuery& q)
     m.profileTimestamp                = QDateTime::fromString(q.value(i++).toString(), Qt::ISODate);
     m.lastEdited                      = QDateTime::fromString(q.value(i++).toString(), Qt::ISODate);
     m.tmdbId                          = q.value(i++).toInt();
+    m.videoFormat.hdr10               = q.value(i++).toBool();
+    m.videoFormat.dolbyVision         = q.value(i++).toBool();
     return m;
 }
 
@@ -616,6 +624,23 @@ bool MovieRepository::bulkInsert(const QList<Movie>& movies)
     return true;
 }
 
+QHash<QString, MovieRepository::LocalData> MovieRepository::localData()
+{
+    QHash<QString, LocalData> out;
+    auto conn = m_db.handle();
+    QSqlQuery q(conn);
+    if (!q.exec(QStringLiteral(
+            "SELECT id, tmdb_id, cover_front_path, cover_back_path FROM movies"))) {
+        m_lastError = q.lastError().text();
+        return out;
+    }
+    while (q.next())
+        out.insert(q.value(0).toString(),
+                   {q.value(1).toInt(), fromRelativeCover_(q.value(2).toString()),
+                    fromRelativeCover_(q.value(3).toString())});
+    return out;
+}
+
 int MovieRepository::count()
 {
     auto conn = m_db.handle();
@@ -726,7 +751,7 @@ bool MovieRepository::insertRow_(const Movie& movie)
             review_film, review_video, review_audio, review_extras,
             banner_front, banner_back,
             profile_timestamp, last_edited,
-            tmdb_id
+            tmdb_id, hdr10, dolby_vision
         ) VALUES (
             ?, ?, ?, ?, ?,
             ?, ?, ?, ?, ?,
@@ -749,7 +774,7 @@ bool MovieRepository::insertRow_(const Movie& movie)
             ?, ?, ?, ?,
             ?, ?,
             ?, ?,
-            ?
+            ?, ?, ?
         )
     )sql"));
 
@@ -831,6 +856,8 @@ bool MovieRepository::insertRow_(const Movie& movie)
     q.bindValue(i++, isoOrEmpty(movie.profileTimestamp));
     q.bindValue(i++, isoOrEmpty(movie.lastEdited));
     q.bindValue(i++, movie.tmdbId > 0 ? QVariant(movie.tmdbId) : QVariant(QMetaType(QMetaType::Int)));
+    q.bindValue(i++, movie.videoFormat.hdr10       ? 1 : 0);
+    q.bindValue(i++, movie.videoFormat.dolbyVision ? 1 : 0);
 
     if (!q.exec()) {
         m_lastError = q.lastError().text();
@@ -855,6 +882,7 @@ bool MovieRepository::insertChildren_(const Movie& movie)
         insertSimpleList     (q, QStringLiteral("movie_regions"),         id, movie.regions) &&
         insertSimpleList     (q, QStringLiteral("movie_features"),        id, movie.features) &&
         insertSimpleList     (q, QStringLiteral("movie_locked_fields"),   id, movie.lockedFields) &&
+        insertSimpleList     (q, QStringLiteral("movie_media_types"),     id, allMediaTypes(movie)) &&
         insertBoxSetChildren (q, id, movie.boxSet.childIds) &&
         insertActors         (q, id, movie.actors) &&
         insertCredits        (q, id, movie.credits) &&
@@ -901,6 +929,7 @@ void MovieRepository::loadChildren_(Movie& m)
     auto conn = m_db.handle();
     m.genres            = fetchSimpleList(conn, QStringLiteral("movie_genres"),          m.id);
     m.tags              = fetchSimpleList(conn, QStringLiteral("movie_tags"),            m.id);
+    m.mediaTypes        = fetchSimpleList(conn, QStringLiteral("movie_media_types"),     m.id);
     m.studios           = fetchSimpleList(conn, QStringLiteral("movie_studios"),         m.id);
     m.mediaCompanies    = fetchSimpleList(conn, QStringLiteral("movie_media_companies"), m.id);
     m.subtitles         = fetchSimpleList(conn, QStringLiteral("movie_subtitles"),       m.id);

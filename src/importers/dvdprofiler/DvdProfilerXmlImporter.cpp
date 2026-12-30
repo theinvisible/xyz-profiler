@@ -74,6 +74,18 @@ void readSubtitles(QXmlStreamReader& r, Movie& m) { readStringList(r, "Subtitle"
 void readRegions  (QXmlStreamReader& r, Movie& m) { readStringList(r, "Region",       m.regions); }
 void readMediaCos (QXmlStreamReader& r, Movie& m) { readStringList(r, "MediaCompany", m.mediaCompanies); }
 
+// <Divider Caption=".." Type="Episode|Group|EndDiv" [CreditType=".."]/> — a
+// heading between the entries of a cast or crew list.
+Person readDivider(const QXmlStreamReader& r)
+{
+    Person p;
+    p.role        = attr(r, "Caption");
+    p.creditType  = attr(r, "CreditType");
+    p.dividerType = attr(r, "Type");
+    if (p.dividerType.isEmpty()) p.dividerType = QStringLiteral("Group");
+    return p;
+}
+
 void readActors(QXmlStreamReader& r, Movie& m)
 {
     while (r.readNextStartElement()) {
@@ -89,6 +101,8 @@ void readActors(QXmlStreamReader& r, Movie& m)
             p.uncredited = attrTruthy(r, "Uncredited");
             p.puppeteer  = attrTruthy(r, "Puppeteer");
             m.actors << p;
+        } else if (r.name() == u"Divider") {
+            m.actors << readDivider(r);
         }
         r.skipCurrentElement();
     }
@@ -107,15 +121,16 @@ void readCredits(QXmlStreamReader& r, Movie& m)
             p.role       = attr(r, "CreditSubtype");
             p.creditedAs = attr(r, "CreditedAs");
             m.credits << p;
+        } else if (r.name() == u"Divider") {
+            m.credits << readDivider(r);
         }
-        // <Divider> grouping elements inside <Credits> are intentionally skipped
-        // — they're UI hints in DP4, not data.
         r.skipCurrentElement();
     }
 }
 
 // DVD Profiler flags the primary disc format with a "True"/"true" boolean
-// for each media type. The first one that matches wins. The DP4 element name
+// for each media type. The first one that matches becomes the primary format;
+// combo packs keep the full list in `mediaTypes`. The DP4 element name
 // (e.g. "UltraHD") is mapped to the app's canonical code ("UHD") so imported
 // entries share one vocabulary with hand-entered ones — see MediaFormat.h.
 void readMediaTypes(QXmlStreamReader& r, Movie& m)
@@ -123,8 +138,9 @@ void readMediaTypes(QXmlStreamReader& r, Movie& m)
     while (r.readNextStartElement()) {
         const QString name = r.name().toString();
         const QString val  = r.readElementText().trimmed();
-        if (m.format.isEmpty() && isTruthy(val)) {
-            m.format = canonicalMediaFormat(name);
+        if (isTruthy(val)) {
+            m.mediaTypes << canonicalMediaFormat(name);
+            if (m.format.isEmpty()) m.format = m.mediaTypes.last();
         }
     }
 }
@@ -284,6 +300,16 @@ void readDimensions(QXmlStreamReader& r, VideoFormat& vf)
     }
 }
 
+void readDynamicRange(QXmlStreamReader& r, VideoFormat& vf)
+{
+    while (r.readNextStartElement()) {
+        const auto n   = r.name();
+        const bool yes = isTruthy(r.readElementText());
+        if      (n == u"DRHDR10")       vf.hdr10       = yes;
+        else if (n == u"DRDolbyVision") vf.dolbyVision = yes;
+    }
+}
+
 void readFormat(QXmlStreamReader& r, Movie& m)
 {
     while (r.readNextStartElement()) {
@@ -298,6 +324,7 @@ void readFormat(QXmlStreamReader& r, Movie& m)
         else if (n == u"FormatDualLayered")   m.videoFormat.dualLayered     = isTruthy(r.readElementText());
         else if (n == u"ColorFormat")         readColorFormat(r, m.videoFormat);
         else if (n == u"Dimensions")          readDimensions(r, m.videoFormat);
+        else if (n == u"DynamicRange")        readDynamicRange(r, m.videoFormat);
         else                                  r.skipCurrentElement();
     }
 }

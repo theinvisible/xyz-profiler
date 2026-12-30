@@ -12,8 +12,9 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
 
 ## Features
 
-- **One-way import from DVD Profiler 4** — validated against a real
-  369-entry collection. Captures every field DP4 exports: audio tracks
+- **One-way import from DVD Profiler 4** — reads its **backups** (`*.dpb`,
+  one file with all cover scans) and its `Collection.xml` export; validated
+  against a real 369-entry collection. Covers audio tracks
   (including DTS-HD / Atmos), discs with side-A/B detail, box-set
   parent/child relations, FSK / MPAA ratings, regions, features, loan
   history, easter eggs, purchase info — see [DP4 schema notes](#dp4-import).
@@ -55,8 +56,8 @@ SQLite library, and searches/browses with a native **Qt Widgets** UI
 | Layer | Module | Role |
 |---|---|---|
 | Domain | `xyz_domain` (header-only) | Plain-aggregate structs — `Movie`, `MediaItem`, `Person`, `Disc`, `AudioTrack`, `RatingInfo`, … Reusable for non-film media (a future `Game : MediaItem` slots in beside `Movie`). |
-| Importers | `xyz_importers` | Abstract `Importer` base + `DvdProfilerXmlImporter`. Source-format-specific code is isolated here; future importers drop in as sibling modules. |
-| Persistence | `xyz_db` | `Database` (connection + pragmas), `Migrations` (versioned, idempotent — v1 schema + FTS5, v2 `tmdb_id`, v3 canonical disc format), `MovieRepository` (CRUD incl. `remove`, bulk insert, cheap single-column cover updates, FTS5 search). |
+| Importers | `xyz_importers` | Abstract `Importer` base + `DvdProfilerXmlImporter` + `DvdProfilerBackupImporter`; `createImporterFor()` picks by file content. Source-format-specific code is isolated here; future importers drop in as sibling modules. |
+| Persistence | `xyz_db` | `Database` (connection + pragmas), `Migrations` (versioned, idempotent — v1 schema + FTS5, v2 `tmdb_id`, v3 canonical disc format, v4 combo formats / HDR / cast headings), `ImportWriter` (import transaction, stores embedded covers, keeps TMDb links and own covers), `MovieRepository` (CRUD incl. `remove`, bulk insert, cheap single-column cover updates, FTS5 search). |
 | Metadata | `xyz_tmdb` | Async TMDb v3 read client (`search`/`searchFor`, `movie/{id}`, `configuration`, `discover`). A `QNetworkDiskCache` persists poster thumbnails across runs. Search/detail `language=` follows the app locale. |
 | UI | `xyz-profiler` exe | Qt Widgets. Controllers (`LibraryController`, `SettingsController`) are plain `QObject`s the UI connects to. Models: `MovieListModel` (grid), `MovieTreeModel` (box-set tree). Views/widgets: `MainWindow`, `CoverGridWidget`, `MovieRowDelegate`, `MovieDetailWidget`, plus dialogs (TMDb match, bulk match, add title, edit movie, import preview, settings). |
 
@@ -75,6 +76,11 @@ names, and the `<BoxSet><Parent>` / `<Contents><Content>` shape.
 The importer opens the file in **binary mode** so `QXmlStreamReader`
 honours the `<?xml encoding="windows-1252"?>` declaration — opening with
 `QIODevice::Text` translation corrupts non-ASCII bytes.
+
+Backups (`*.dpb`) are undocumented: a short header, then one zlib stream with
+tagged records and the cover JPEGs. The layout is described at the top of
+`DvdProfilerBackupImporter.cpp`. Fields and codes that are not understood yet are
+listed in the import preview instead of being dropped silently.
 
 ## Installation
 
@@ -150,11 +156,11 @@ arguments. The library is auto-opened at:
 | Windows | `%LOCALAPPDATA%\xyz-profiler\library.db` |
 | Linux | `~/.local/share/xyz-profiler/library.db` |
 
-Click *Import Collection.xml…* in the toolbar to bring in your DP4
-export. The wizard parses on a background thread, shows a preview
+Choose *File > Import from DVD Profiler…* to bring in a DP4 backup
+(`*.dpb`) or `Collection.xml` export. The wizard parses on a background thread, shows a preview
 (movie count + first few titles), and only then writes to the database.
 
-**CLI mode.** Pass a Collection.xml as a positional argument to bypass
+**CLI mode.** Pass a Collection.xml or `.dpb` backup as a positional argument to bypass
 the GUI — useful for scripted imports or smoke tests:
 
 ```powershell
@@ -167,7 +173,7 @@ xyz-profiler.exe path\to\Collection.xml `
 | Flag | Purpose |
 |---|---|
 | `--db, -b <path>` | Override the SQLite library path |
-| `--library-root, -r <dir>` | Store cover paths relative to this directory |
+| `--library-root, -r <dir>` | Store cover paths relative to this directory; covers from a backup are saved in its `covers/` folder |
 | `--images, -i <dir>` | Resolve cover JPGs against this directory during import |
 | `--search, -s <query>` | After import, run an FTS5 search and dump hits |
 | `--detail, -d <id>` | Dump full detail for the movie with that ID |
@@ -239,7 +245,7 @@ ISCC.exe `
 src/
   domain/             # header-only data model — reusable for non-film media
   importers/
-    dvdprofiler/      # DP4 Collection.xml importer
+    dvdprofiler/      # DP4 Collection.xml and backup (.dpb) importers
   db/                 # SQLite Database / Migrations / MovieRepository
   tmdb/               # TMDb v3 async client + types
   models/             # MovieListModel / MovieTreeModel (+ sort proxies)

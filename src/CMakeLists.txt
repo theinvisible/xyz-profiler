@@ -10,6 +10,7 @@ target_sources(xyz_domain INTERFACE
         domain/CollectionMembership.h
         domain/CustomField.h
         domain/Disc.h
+        domain/EmbeddedCover.h
         domain/Event.h
         domain/IdMetadata.h
         domain/LoanInfo.h
@@ -35,7 +36,14 @@ target_link_libraries(xyz_domain INTERFACE
 
 # --- Importers -------------------------------------------------------------
 add_library(xyz_importers STATIC
+    importers/ImportNote.h
     importers/Importer.h
+    importers/ImporterFactory.h
+    importers/ImporterFactory.cpp
+    importers/dvdprofiler/DvdProfilerBackupImporter.h
+    importers/dvdprofiler/DvdProfilerBackupImporter.cpp
+    importers/dvdprofiler/DvdProfilerBackupTables.h
+    importers/dvdprofiler/DvdProfilerBackupTables.cpp
     importers/dvdprofiler/DvdProfilerXmlImporter.h
     importers/dvdprofiler/DvdProfilerXmlImporter.cpp
 )
@@ -61,8 +69,11 @@ target_include_directories(xyz_tmdb
 
 # --- Persistence -----------------------------------------------------------
 add_library(xyz_db STATIC
+    db/CoverFile.h
     db/Database.h
     db/Database.cpp
+    db/ImportWriter.h
+    db/ImportWriter.cpp
     db/Migrations.h
     db/Migrations.cpp
     db/MovieRepository.h

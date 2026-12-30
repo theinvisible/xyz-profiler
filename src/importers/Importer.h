@@ -1,7 +1,10 @@
 #pragma once
 
+#include "domain/EmbeddedCover.h"
 #include "domain/Movie.h"
+#include "importers/ImportNote.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -25,6 +28,11 @@ class Importer {
 public:
     struct Result {
         QList<Movie> movies;
+        // Covers contained in the source file itself, by movie id. Importers
+        // that only reference image files set the paths on the Movie instead.
+        QHash<QString, EmbeddedCover> covers;
+        // What the user should know before confirming the import.
+        QList<ImportNote>             notes;
         QString      errorString;
         bool         ok = true;
     };

@@ -30,6 +30,15 @@ struct Person {
     bool    voice      = false;
     bool    uncredited = false;
     bool    puppeteer  = false;
+
+    // DP4 structures long cast and crew lists with headings ("Deutsche
+    // Stimmen", the name of an episode, an effects studio). They are entries
+    // of the same list, because only their position says what they cover:
+    //   "Episode" / "Group"  heading, caption in `role`
+    //   "EndDiv"             end of the current group, no caption
+    //   ""                   a real person
+    QString dividerType;
+    bool isDivider() const { return !dividerType.isEmpty(); }
 };
 
 } // namespace xyz
